@@ -837,6 +837,12 @@ PYTHONPATH={$PYTHONPATH}/my/library pyReadoutGui
             </listitem>
             <listitem>
                 <para>
+                    The <filename>ReadoutCallouts</filename> module and how to use it for simple
+                    things.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
                     The state machine singleton and how you can use it to execute code on state transitions.
                 </para>
             </listitem>
@@ -880,8 +886,190 @@ PYTHONPATH={$PYTHONPATH}/my/library pyReadoutGui
         <section>
             <title>How <command>pyReadoutGui</command> incorporates user extensions.</title>
             <para>
-                TEXT
+                When the <command>pyReadoutGui</command> starts it attempts to import
+                two modules:
             </para>
+            <itemizedlist>
+                <listitem>
+                    <para>
+                        <filename>readoutguiconfig</filename> which contains the 
+                        program's configuration.  We will discuss this when we 
+                        describe how to extend the configuration save/restore system.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        <filename>readoutguiinit</filename>.  This module is intended to contain
+                        code you write to extend <command>pyReadoutGui</command>.  I do not recommend you
+                        write your extensions in a monolithic manner.  Leverage the Python module system and
+                        organize your code so that commonly used classes and functions are centrally defined,
+                        and maintained (preferrably in a source code repository). 
+                    </para>
+                </listitem>
+            </itemizedlist>
+            <para>
+                Normally, the <filename>readoutguiinit</filename> module is located in the working directory from which the 
+                <command>pyReadoutGui</command> is run.  This allows for per experiment modifications to some
+                common structure your group might use.
+            </para>
+            <para>
+                Put the following script in the file <filename>readoutguiinit.py</filename> in a directory 
+                from which you will run the the <command>pyReadoutGui</command> to see that this works.
+            </para>
+            <example>
+                <title>Hello world <filename>readouguiinit.py</filename></title>
+                <programlisting>
+print('Hello world')
+                </programlisting>
+            </example>
+            <para>
+                If you now run <command>$DAQBIN/pyReadoutGui</command> the message <literal>Hello world</literal> will
+                be output on the terminal as the program starts.
+            </para>
+        </section>
+        <section>
+            <title>The <filename>ReadoutCallouts</filename> module</title>
+            <para>
+                Users of the <command>ReadoutShell</command> migrating to <command>pyReadoutGui</command> may be
+                comfortable using this scheme to hook into state transitions.  Recall that <filename>ReadoutCallouts.tcl</filename>
+                was a file that was sourced by <command>ReadoutShell</command> and was assumed to have specific 
+                <command>proc</command>s defined.  The <filename>ReadoutCallouts</filename> provides a more general
+                mechanism that achieves the same, coarse grained extensions.
+            </para>
+            <para>
+                There are two differences between how you use the <filename>ReadoutCallouts</filename> module and how
+                the <filename>ReadoutCallouts.tcl</filename> works:
+            </para>
+            <orderedlist>
+                <listitem>
+                    <para>
+                        There could only be one set of state change procs in the <filename>ReadoutCallouts.tcl</filename>
+                        scheme while using classes and registration, allows you to modularize your code for handling 
+                        state transitions.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        <filename>ReadoutCallouts.tcl</filename> had only one proc per state transtion, in 
+                        some cases called before that transition completed (<literal>OnEnd</literal>), in some
+                        cases called after that transition completed (<literal>OnBegin</literal>).  The
+                        <filename>ReadoutCallouts</filename> module provides methods that are called both while transitions
+                        are in progess and after they are complete.
+                    </para>
+                </listitem>
+            </orderedlist>
+            <para>
+                You use the <filename>RedaoutCallouts</filename> module  in the following steps:
+            </para>
+            <orderedlist>
+                <listitem>
+                    <para>
+                        Import the <filename>ReadoutCallouts</filename> in to your extension code.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        Write a class that derives from pyReadoutExtensino and implements the methods
+                        in which you need to execute code.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        Add you extension to the <classname>CalloutExtensionManager</classname>.
+                    </para>
+                </listitem>
+            </orderedlist>
+            <para>
+                As an example, we'll just implement an extension that outputs a messagte
+                when runs begin and end.  For the full set of methods that can be overidden
+                from <classname>pyReadoutExtension</classname> refer to the reference page
+                on the <filename>ReadoutCallouts</filename> module.
+            </para>
+            <example>
+                <title>Using the ReadoutCallouts module in pyReadoutGui</title>
+                <programlisting>
+from nscldaq.readoutgui.ReadoutCallouts import pyReadoutExtension, CalloutExtensionManager <co id='rdoco.imports' />
+
+class MyExtension(pyReadoutExtension):                                                     <co id='rdoco.classdef' />
+    def onBeginning(self, run: int, title: str, isRecording : bool) -&gt; None:            <co id='rdoco.onBegining' />
+        print('Starting a run')
+        print('Run number', run, f'title: "{title}"')
+
+        if isRecording:
+            print('Recording to disk')
+    def onBegun(self, _run : int, _title : str, isRecording : bool) -&gt; None:            <co id='rdoco.onBegun' />
+        print('Run is now active')
+
+    def onEnding(self) -&gt; None:                                                         <co id='rdoco.onEnding' />
+        print('ending the run')
+    def onEnded(self) -&gt; None:                                                          <co id='rdoco.onEnded' />
+        print('Run ended')
+
+CalloutExtensionManager.instance().addExtension(MyExtension())                             <co id='rdoco.registration' />
+                </programlisting>
+
+            </example>
+            <para>
+                One note, we use type hints on our function/method signatures  in order to better document
+                what each function/method expects and what it returns. In the list below, the number refer 
+                to the callout numbers in the sample listing of <filename>readoutguiinit.py</filename>
+            </para>
+            <calloutlist>
+                <callout arearefs="rdoco.imports">
+                    <para>
+                        This line imports the two things we need from the <filename>ReadoutCallouts</filename>
+                        modules in the <command>pyReadoutGui</command> module library.  <classname>pyReadoutExtension</classname>
+                        is a base class that defines all of the state change methods to <literal>pass</literal>.
+                        Deriving from it allows us to only implement the callouts we need.  
+                        <classname>CalloutExtensionManager</classname> is a singleton class that we register
+                        instances of classes derived from <classname>pyReadoutExtension</classname> and which
+                        hooks into the signals emitted by the state machine to call the appropriate methods
+                        at the appropriate time.
+                    </para>
+                </callout>
+                <callout arearefs="rdoco.classdef">
+                    <para>
+                        We will define a class, <classname>MyExtension</classname> derived from the
+                        <classname>pyReadoutExtension</classname> we described above.
+                    </para>
+                </callout>
+                <callout arearefs="rdoco.onBegining">
+                    <para>
+                        <methodname>onBeginning</methodname> is called as the <command>pyReadoutGui</command> is
+                        starting a run.  The parameters passed, are, in order, the new run number, the run title and
+                        a boolan flag that is true if the run will be recorded.
+                    </para>
+                </callout>
+                <callout arearefs="rdoco.onBegun">
+                    <para>
+                        <methodname>onBegun</methodname> is called when the run has been started. When it is called,
+                        data taking is active.
+                    </para>
+                </callout>
+                <callout arearefs="rdoco.onEnding">
+                    <para>
+                        Similarly <methodname>onEnding</methodname> is called as the run is ending.  The run state
+                        is still active.
+                    </para>
+                </callout>
+                <callout arearefs="rdoco.onEnded">
+                    <para>
+                        And finally, <methodname>onEnded</methodname> is called when the run has completely ended.
+
+                    </para>
+                </callout>
+                <callout arearefs="rdoco.registration">
+                    <para>
+                        In order to be called, an instance of our class has to be registered with the
+                        <classname>CalloutExtensionManager</classname> singleton.  All singleton objects  in the
+                        <command>pyReadoutGui</command> have
+                        an <methodname>instance</methodname> that returns the single instance of that class.
+                        The <classname>CalloutExtensionManager</classname>'s <methodname>addExtension</methodname>, 
+                        takes an instance of a class derive from <classname>pyReadoutExtension</classname> and
+                        adds it to the list of object's whose methods it calls as the state machine transitions.
+                    </para>
+                </callout>
+            </calloutlist>
         </section>
         <section>
             <title>The state machine singleton and how you can use it to execute code on state transitions.</title>
