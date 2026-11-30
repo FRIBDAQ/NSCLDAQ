@@ -818,7 +818,107 @@ PYTHONPATH={$PYTHONPATH}/my/library pyReadoutGui
     <!-- end of user guide -->
     <section id='sec.extendingpyreadoutgui'>
         <title id='sec.extendingpyreadoutgui.title'>Extending pyReadoutGui</title>
-        <para />
+        <para>
+            The <command>pyReadoutGui</command> is very extensible.  This section
+            will provide tutorial information on how to extend the functionality of the <command>pyReadoutGui</command>.
+            We assume that you know how to program in Python and understand Python classes.  
+            We further assume that you understand how to program
+            user interfces in PyQt6.  A freely available tutorial on PyQt6 is available at
+            <ulink url='https://www.pythonguis.com/pyqt6-tutorial/' /> if you need to learn PyQt6.
+        </para>
+        <para>
+            In the remainder of this section we will describe:
+        </para>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    How <command>pyReadoutGui</command> incorporates user extensions.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    The state machine singleton and how you can use it to execute code on state transitions.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    The user interface and how to get the run parameters.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    Data sources and how to incorporate new data sources into <command>pyReadoutGui</command>
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    How to extend the configuration save/restore system to save your custom configuration information
+                    and read it back.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    How to add output windows to the output tabbed system and write to them.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    How to add menus to the <command>pyReadoutGui</command> menubar.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    How to add additional user interface elements to the GUI.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    Adding messages to the status bar of the GUI.
+                </para>
+            </listitem>
+        </itemizedlist>
+        <section>
+            <title>How <command>pyReadoutGui</command> incorporates user extensions.</title>
+            <para>
+                TEXT
+            </para>
+        </section>
+        <section>
+            <title>The state machine singleton and how you can use it to execute code on state transitions.</title>
+            <para>
+                TEXT
+            </para>
+        </section>
+        <section>
+            <title>How to extend the configuration save/restore system</title>
+            <para>
+                TEXT
+            </para>
+        </section>
+        <section>
+            <title>How to add output windows to the output tabbed system and write to them.</title>
+            <para>
+                TEXT
+            </para>
+        </section>
+        <section>
+            <title>How to add menus to the <command>pyReadoutGui</command> menubar.</title>
+            <para>
+                TEXT
+            </para>
+        </section>
+        <section>
+            <title>How to add additional user interface elements to the GUI</title>
+            <para>
+                TEXT
+            </para>
+        </section>
+        <section>
+            <title>Adding messages to the status bar of the GUI.</title>
+            <para>
+                TEXT
+            </para>
+        </section>
     </section>
     <section>
         <title>Full event logger directory structure.</title>
