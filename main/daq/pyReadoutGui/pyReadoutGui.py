@@ -34,13 +34,13 @@ from nscldaq.readoutgui import (
     DataSourceViews,
     DDASDataSource,
     DelaySource,
-    VMUSBDataSource,
     EventBuilderManager,
     EventLog,  # Register the types.
     EventLogControllers,
     EventLogManager,  # EVent log serialization.
     FRIBDAQDataSource,  # This import also registers
     MVLCDataSource,  # the sources with the source  # noqa: F401
+    ReadoutCallouts,
     RemoteDataSource,
     SlaveController,
     VMUSBDataSource,  # registry.

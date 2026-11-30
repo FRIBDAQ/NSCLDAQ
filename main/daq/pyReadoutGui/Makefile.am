@@ -11,7 +11,7 @@ MODULES=$(TESTABLE_MODULES) StateView.py RunTimerView.py RunParamsView.py \
 	Slave.py SlaveController.py OutputServer.py \
 	RemoteDataSource.py \
 	EventBuilder.py EventBuilderConfigGui.py EventBuilderManager.py \
-	EventBuilderController.py
+	EventBuilderController.py ReadoutCallouts.py
 
 
 INTERACTIVE_TESTS=testRunStateController.py

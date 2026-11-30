@@ -262,7 +262,7 @@ class CalloutExtensionManager:
             if gui:        # Might not be defined in testing.
                 title = gui.centralWidget().RunParameters().title()
                 run   = gui.centralWidget().RunParameters().run()
-                recording = gui.centralWidget().Recording.checkState == Qt.CheckState.Checked
+                recording = gui.centralWidget().Recording().checkState() == Qt.CheckState.Checked
             else:
                 # For testing:
                 title = 'a test title'
