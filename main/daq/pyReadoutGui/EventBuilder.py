@@ -35,9 +35,10 @@ import os
 import sys
 import time
 from abc import abstractmethod
+
 from nscldaq.portmanager.PortManager import PortManager
+from nscldaq.readoutgui.pySSHProcess import SSHProcess
 from PyQt6.QtCore import QObject, QProcess, pyqtSignal
-from pySSHProcess import SSHProcess
 
 
 def _daqbin() -> str:
