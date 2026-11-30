@@ -770,7 +770,7 @@ class EvbAdvancedParameters(QWizardPage):
             self._window.setMaximum(3600)
             self._window.setValue(30)
             self.layout().addWidget(self._window, 2,0, )
-            self.layout().addWidget(QLabel('Maximum fragment retention in ticks'), 2,1, )
+            self.layout().addWidget(QLabel('Maximum fragment retention in seconds'), 2,1, )
             self.registerField('window', self._window)
             
             # The flow control parameters.

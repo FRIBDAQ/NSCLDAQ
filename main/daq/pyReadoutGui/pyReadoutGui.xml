@@ -498,14 +498,316 @@ PYTHONPATH={$PYTHONPATH}/my/library pyReadoutGui
         <section >
             <title>The <guimenu>Slave Server</guimenu> menu.</title>
             <para>
-                TEXT
+                The pyReadoutGUI can be a slave to another readout controller, either another <command>pyReadoutGui</command>
+                or the Tcl <command>ReadoutShell</command> can control it.   When enslaved, the run parameters (run number,
+                and title) are set by the master gui and the GUI controls for state transitions are disabled.  All state
+                transitions are performed by the master GUI.
             </para>
+            <para>
+                Slave mode involves two TCP/IP services that must be configured.  The first is the actual remote control
+                service.  The second is an output relay server that allows the master to receive output that was destined for
+                the tabbed output window.  This allows users running the master to have all (error) messages displayed in one
+                convenient window.  
+            </para>
+            <para>
+                Note that to be enslaved, the <command>pyReadoutGui</command> cannot be in the <literal>Not Ready</literal> state,
+                the <guibutton>Start</guibutton> must have been clicked to transition into the <literal>Halted</literal> state.
+                Furthermore, only one master connection is accepted at a time.
+            </para>
+            <para>
+                Note that the configuration of the Slave and the Output relay servers are saved in the 
+                <filename>readoutguiconfig.py</filename> script.
+                Now let's look at the command in the <guimenu>Slave Server</guimenu> menu:
+            </para>
+            <variablelist>
+                <varlistentry>
+                        <term><guimenu>Slave Server</guimenu>&rarr;<guimenuitem>Configure Slave Server</guimenuitem></term>
+                        <listitem>
+                            <para>
+                                As the command name implies, this allows you to configure the slave server itself.  The only
+                                configuration item is the service name advertised via the FRIB/NSCLDAQ port manager.  By default 
+                                this is ReadoutGUIRemotControl, however, if you have more than one slave running in a single system,
+                                this must be modified to assign unique service names to each slave.  
+                            </para>
+                            <para>
+                                Note that only the first connection to the slave service will be honored. All others will be rejected.
+                                Each slave can only have one master.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><guimenu>Slave Server</guimenu>&rarr;<guimenuitem>Enable enslavement</guimenuitem></term>
+                        <listitem>
+                            <para>
+                                During setup, you may want to disable a master from enslaving your GUI.  This menu item is a checkbox.
+                                When checked, enslavement is enabled, if not, enslavement connection requests are rejected.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><guimenu>Slave Server</guimenu>&rarr;<guimenuitem>Configure Output Server</guimenuitem></term>
+                        <listitem>
+                            <para>
+                                This sets the service name for the output relay server.   By default, this is <literal>ReadoutGUIOutput</literal>
+                                The dialog this menu brings up also provides a checkbox to enable or disable the output service. 
+                                To support enslavement, both the output server and the slave server must be enabled.   The ability to
+                                enable only the output server is anticipating the development of a program that just remotely monitors the
+                                output of the GUI.
+                            </para>
+                        </listitem>
+                </varlistentry>
+            </variablelist>
         </section>
         <section>
             <title>The <guimenu>Event Builders</guimenu> menu</title>
             <para>
-                TEXT
+                Increasingly, experiments are performed by coupling more than one pre-defined setup.  The simplest way
+                to support this is via event building.  THE FRIB/NSCLDAQ event builder is fully documented elsewhere in this manual.
+                What you need to know, however is that the event builder accepts events from one or more sources.  These events, have
+                been assigned a synchronized timestamp and are called <firstterm>fragments</firstterm>.
             </para>
+            <para>
+                The event builder is a pipeline that first orders the fragments from all sources and then builds events
+                from fragments that are within some <firstterm>coincidence interval</firstterm> expressed in timestamp ticks.
+            </para>
+            <para>
+                From the point of view of the <command>pyReadoutGui</command>, an event builder is the pipeline desribed above
+                and the set of fragment sources that feed it.  The <guimenu>Event Builders</guimenu> menu allows you to
+                configure an arbitrary set of event builders.  Since the output of one event builder can be the 
+                input of another event builder (hierarchical event building), more than one event builder can be configured.
+            </para>
+            <para>
+                Configuring an event builder involves several steps so the configuration of an event builder is
+                captured in an event builder wizard.  Before describing the menu commands, let's look at the pages
+                in the Event builder wizard.
+            </para>
+            <formalpara>
+                <title>Event Builder Parameters</title>
+                <para>
+                    The first page configures the main event buider pipeline parameters.  Specifically:
+                    <itemizedlist>
+                        <listitem>
+                            <para>
+                                <literal>Event Builder Name</literal>: Each event builder must be given a unique name to 
+                                identify it in the set of event builders the program is managing.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Event Builder Host</literal>: Unlike the <command>ReadoutShell</command>,
+                                the event builder pipeline can be assigned to run in any host.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Service Suffix</literal>:  This is a suffix that can be optionally
+                                added to the event buider's service name to allow more than one event builder to 
+                                run in a host.  If you are only running a single event builder in a host,
+                                this can be left blank.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Event Builder Window in Ticks</literal>:  This is the number of timestamp
+                                ticks that define the coincidence window used to build events.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Source id of built data</literal>: Data sources are identified by unique
+                                integers called <firstterm>Source Ids</firstterm>.  This configuration option
+                                provides the source id that will tag the event builder's output (essential if
+                                hierarchical event building is done).
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Output ringbuffer name for event built data</literal>:  The name
+                                of the ring buffer that the event builder pipeline will output to.  Note that since
+                                this ringbuffer must be in the same host that is running this pipeline, supply a name,
+                                not a URI.
+                            </para>
+                        </listitem>
+                    </itemizedlist>
+                </para>
+            </formalpara>
+            <para>
+                This page also provides a checkbox labeled <literal>Configure advanced parameters</literal>.  If this
+                button is checked when the <guibutton>Next</guibutton> is clicked, the next wizard page will allow you
+                to configure some advanced event builder pipeline paramters:
+            </para>
+            <formalpara>
+                <title>Event builder advanced parameters</title>
+                <para>
+                    This page allows you to configure some advanced parameters for the event builder pipeline:
+                    <itemizedlist>
+                        <listitem>
+                            <para>
+                                <literal>Timestamp Policy</literal>: This determines how timestamps are assigned to
+                                events output by the event builder.  Choices are <literal>lastest</literal>; the
+                                timestamp of the last fragment in the event, <literal>earliest</literal>; the timestamp
+                                of the first fragment in the event and <literal>average</literal>; the computed average over
+                                all timestamps inthe event.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Maximum fragments in an event</literal>: Upper limit on the number of fragments
+                                in an event.  If this is exceeded, the event is dumped out and a new event started.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Maximum fragment retention in seconds</literal>:  The event builder maintains
+                                a queue for each data source.  When all sources have data, fragments are emitted to the 
+                                buiding stage in timestamp order until a queue is emptied.  If a queue rarely gets fragments, 
+                                this can result in unacceptable latency.  This parameter is the maximum time, in seconds, a fragment 
+                                is retainedin the queues.  every second, queues are flushed in the manner desribed above until
+                                the only fragments remaining are newer than the maxiumum retention time.
+                            </para>
+                        </listitem>
+                        <listitem><para>
+                            <literal>Global Xoff threshold</literal>: This is the total number of fragments that can be in flight
+                            in the event builder before the event builder stops accepting new fragments on all queues.
+                        </para></listitem>
+                        <listitem>
+                            <para>
+                                <literal>Global Xon threshold</literal>:  When the event builder is no longer accepting events
+                                because the number of fragments exceeds the Global Xoff threshold, this determines when 
+                                fragments can be accepted again.  This parameter must be smaller than the 
+                                Global Xoff threshold and should be substantially smaller than the Global Xon threshold to avoid
+                                Xon/Xoff oscillations.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Per Queue Xoff Threshold</literal>:  The number of fragments in a queue before
+                                no more fragments are accepted for that queue.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Per Queue Xon Threshold</literal>: When a queue int the Xoff state can begin
+                                accepting fragments again.  This shoulid be smaller than the Per Queue Xoff threshold and both
+                                of these parameters should be smaller than the Global Xon threshold.
+                            </para>
+                        </listitem>
+                    </itemizedlist>
+                </para>
+            </formalpara>
+            
+            <formalpara>
+                <title>Data Source parameters</title>
+                <para>
+                    The final page of the wizard allows you to create and edit data sources.  Data sources take event fragments
+                    from a ringbuffer and feed it into the event builer pipeline.   This page is a table of the sources arleady
+                    defined. An <guibutton>Add</guibutton> button lets you configure a new data source.  Double clicking an existing
+                    source allows you to edit that source.  Note that each data source must have a unique data source ring.
+                    Each data source has the following parameters:
+                    <itemizedlist>
+                        <listitem>
+                            <para>
+                                <literal>Source Host</literal>:  The host in which the data source runs.  The 
+                                <command>ReadoutShell </command>
+                                required the entire event builder and its sources to live in the host that was running
+                                the GUI.  <command>pyReadoutShell</command> allows you to distribute the sources.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Description</literal>: A description that the event builder status display 
+                                will show with its connections list.  This has no function other than to help you 
+                                distinguish between sources.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Default id</literal>:  This is not so useful these days, when sources emit
+                                data with full body headers.   However, if you have an older source that does not provide
+                                body headers, this is the source id that is allocated to those  fragments.
+                            </para>
+                        </listitem>
+                        <listitem><para>
+                            <literal>Source ring URI</literal>:  The URI from which the fragment source will read event fragments.
+                        </para></listitem>
+                        <listitem>
+                            <para>
+                                <literal>End Run Timeout</literal>: If this source is the output of an event builder,
+                                runs will have one begin run item per source of <emphasis>that</emphasis> event builder.
+                                This is how many seconds the fragment source will wait for the same number of end runs
+                                after seeing the first.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>End runs expected</literal>:  The number of end run items expected.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Time stamp offset</literal>: If there is a systematic offset in the the timestamp
+                                when the run is  started, this value will be added to fragment timestamps before
+                                presenting the fragment to the event builder.  This is a signed integer.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Timestamp divisor</literal>: In the event, that different sources use timestamp
+                                clocks of differing frequencies (though synchronized); timestamps from this source
+                                are divided by the timestamp divisor to make all timestamps have a common frequency.  Note that
+                                the timestamp offset is applied <emphasis>after</emphasis> this division.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                <literal>Source ids</literal>  this is the set of source ids the source should expect.
+                                To add a source id to the list, type in its value in the text entry to the left of the list
+                                and either hit enter or click the right wedge arrow button.  The
+                                <guibutton>Clear</guibutton> will remove all source ids from the list.   You can also
+                                remove a selection of ids by selecting them and clicking the garbage can button to the left of the list.
+                                The up and down arrow wedges allow you to modify the order of the list, however, in this application,
+                                order is not important.
+                            </para>
+                        </listitem>
+                    </itemizedlist>
+                    
+                </para>                
+            </formalpara>
+            <para>
+                Now that we've given an overview of the event builder wizard, we can look at the entries in the
+                <guimenu>Event Builders</guimenu> menu.
+            </para>
+            <variablelist>
+                <varlistentry>
+                        <term><guimenu>Event Builders</guimenu>&rarr;<guimenuitem>Add...</guimenuitem></term>
+                        <listitem>
+                            <para>
+                                Starts the event builder wizard.  If you finish the wizard, the event builder you
+                                described with it will be added to the list of event builders.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><guimenu>Event Builders</guimenu>&rarr;<guimenuitem>Edit...</guimenuitem></term>
+                        <listitem>
+                            <para>
+                                Presents a list of event builders that have been defined.  Double clicking
+                                an event builder will bring up the event builder wizard, with its parameters
+                                pre-stocked with those of the event builder you selected.  Note that this can also
+                                be used to view the definition of an event builder.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><guimenu>Event Builders</guimenu>&rarr;<guimenuitem>Delete...</guimenuitem></term>
+                        <listitem>
+                            <para>
+                                Presents a list of the event builders in tabular form.  Clicking the trash can icon in the
+                                right most column of the table will delete the event builder that is defined in that row.
+                            </para>
+                        </listitem>
+                </varlistentry>
+            </variablelist>
         </section>
 
     </section>
@@ -520,6 +822,12 @@ PYTHONPATH={$PYTHONPATH}/my/library pyReadoutGui
     </section>
     <section>
         <title>Full event logger directory structure.</title>
+        <para>
+            TEXT
+        </para>
+    </section>
+    <section>
+        <title>Standard configuration file elements</title>
         <para>
             TEXT
         </para>
