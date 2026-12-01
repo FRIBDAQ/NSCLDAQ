@@ -1262,7 +1262,97 @@ sm.newstate.connect(stateChanged)
             <para>
                 In this section, we will describe the structure of the GUI and how to access
                 its components.  Our example  will show how to get the  information from
-                the widgets in the GUI.  Future sections
+                the widgets in the GUI.  Future sections will provide more details on how
+                to modify the GUI to meet custom needs.  See the reference pages for each
+                class described here for more detailed information.
+            </para>
+            <para>
+                Most Qt applications consist of a <classname>QMainWindow</classname> the
+                <command>pyReadoutGui</command> is no exception.  <command>pyReadoutGui</command>'s
+                main window can be found by importing the <function>mainWindow</function> from
+                <literal>nscldaq.readoutgui.ReadoutGuiView</literal>. Calling that will return the
+                application's main window or <literal>None</literal> if the main window has not yet
+                been created.  Note, however that the main window, and its components have been
+                created long before <filename>readoutguiinit.py</filename> has been imported.
+            </para>
+            <para>
+                The central widget of the main window (mainWindow().centralWidget()), has
+                many components and these can be gotten by invoking the following methods:
+            </para>
+            <variablelist>
+                <varlistentry>
+                        <term><methodname>RunParameters</methodname></term>
+                        <listitem>
+                            <para>
+                                Returns a <classname>nscldaq.readoutgui.RunParamsView.RunParamsView</classname> object
+                                that contains the run parameters.  
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodname>StateControls</methodname></term>
+                        <listitem>
+                            <para>
+                                Returns the <classname>nscldaq.readoutgui.StateView.StateButtons</classname>.
+                                This is the widget that will display the state transition buttons that
+                                are available given the current state.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodname>RunTimer</methodname></term>
+                        <listitem>
+                            <para>
+                                Returns the <classname>nscldaq.readoutbui.RunTimerView.RunTimerView</classname>.
+                                This widget has the controls for timed runs.  It includes the widgets that
+                                set the duration of the timed run and the checkbox that enables a timed run.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodname>Recording</methodname></term>
+                        <listitem>
+                            <para>
+                                Returns the Recording <classname>QCheckBox</classname>. If this
+                                checkbox is checkeed (state is Qt.CheckState.Checked), all defined,
+                                enabled event loggers will record event data.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><classname>OutuptManager</classname></term>
+                        <listitem>
+                            <para>
+                                Returns the widget that manages the output windows.
+                            </para>
+                        </listitem>
+                </varlistentry>
+            </variablelist>
+            <para>
+                We have already seen in the code fragment below, how to get the run parameters widget
+                and retrieve information from it:
+            </para>
+            <example>
+                <title>Retrieving run parameters from the GUI</title>
+                <programlisting>
+from nscldaq.readoutgui.ReadoutGuiView import mainWindow
+... 
+def precheck(fr : str, to: str) -&gt; None:                       
+    run = mainWindow().centralWidget().RunParameters().run()
+    if run < 1000 and to == 'Active':
+        print('Run number must be 1000 or larger')
+        ReadoutStateMachine.instance().failedPrecheck()         
+
+                </programlisting>
+            </example>
+            <para>
+                In the example code fragmenta bove, the code
+                <literal>mainWIndow().centralWidget().RunParameters().run()</literal>
+                gets the main window, gets the mainwindow's central widget
+                (<classname>nscldaq.reeadoutgui.ReadoutGuiView.ReadoutGuiCentralWidget</classname>
+                class), and gets the run parameters widget from that central widget. The
+                <methodname>run</methodname> returns the run number from the 
+                <classname>nscldaq.readoutgui.RunParamsView.RunParamsView</classname> 
             </para>
         </section>    
         <section>
