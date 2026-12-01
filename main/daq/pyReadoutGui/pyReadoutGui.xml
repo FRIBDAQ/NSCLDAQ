@@ -882,6 +882,11 @@ PYTHONPATH={$PYTHONPATH}/my/library pyReadoutGui
                     Adding messages to the status bar of the GUI.
                 </para>
             </listitem>
+            <listitem>
+                <para>
+                    Writing and adding event source types
+                </para>
+            </listitem>
         </itemizedlist>
         <section>
             <title>How <command>pyReadoutGui</command> incorporates user extensions.</title>
@@ -1074,15 +1079,199 @@ CalloutExtensionManager.instance().addExtension(MyExtension())                  
         <section>
             <title>The state machine singleton and how you can use it to execute code on state transitions.</title>
             <para>
-                TEXT
+                The state maching singleton provides finer control over how to catch transitions and
+                what to do with them.  To understand this section, you'll need to understant PyQt6 signals and
+                slots. For full documentation of the state machine, see the reference page for it.
             </para>
+            <para>
+                The state machine is responsible for managing transitions between the various states
+                the <command>pyReaoutGui</command> has.  These states are textually:
+            </para>
+            <variablelist>
+                <varlistentry>
+                        <term><literal>Not Ready</literal></term>
+                        <listitem>
+                            <para>
+                                The system has not been ready.  It must be started in order to
+                                be able to initiate data taking e.g..
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><literal>Starting</literal></term>
+                        <listitem>
+                            <para>
+                                The state machine has been told to transition from <literal>Not Ready</literal>
+                                to <literal>Starting</literal>  <command>pyReadoutGui</command> will, in this
+                                state, start all the data sources and do any other initialization needed to
+                                be ready to take data.  Once this has all be done, the system transitions to:
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><literal>Halted</literal></term>
+                        <listitem>
+                            <para>
+                                The <literal>Halted</literal> state is the state the system is in
+                                when it is able to start taking data but is not actually in the middle of a run.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><literal>Active</literal></term>
+                        <listitem>
+                            <para>
+                                The system is actively taking data.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><literal>Paused</literal>></term>
+                        <listitem>
+                            <para>
+                                The system is in the middle of a run but data taking is temporarily suspended.
+                            </para>
+                        </listitem>
+                </varlistentry>
+            </variablelist>
+            <para>
+                Each of these states has a set of valid next states that define the transitions it can take.
+                These are shown in the dict below from the source code in 
+                <filename>$DAQROOT/pythonLibs/nscldaq/readoutgui/StateMachine.py</filename>:
+            </para>
+            <informalexample>
+                <programlisting>
+    _LegalTransitions : ClassVar[dict[str, list[str]]] = {
+        'Not Ready' : ['Starting',],
+        'Starting'  : ['Halted', 'Not Ready'],
+        'Halted'    : ['Active', 'Not Ready'],
+        'Active'    : ['Halted', 'Paused', 'Not Ready'],
+        'Paused'    : ['Halted', 'Active', 'Not Ready']
+    }
+                </programlisting>
+            </informalexample>
+            <para>
+                Normally your extension interacts with the state machine by connecting to signals
+                it emits.  In our example, we'll do about the same thing that 
+                the ReadoutCallouts example did but we will fail runs that start with a run number that
+                is less than 1000.  This example uses code to get the run number that we will describe in
+                a later section (<link linkend='sec.pyreadoutgui.guistruct' endterm='sec.pyreadoutgui.guistruct.title' />).
+                For now, just take it as given that it works.
+            </para>
+            <example>
+                <title>Interacting with pyReadoutGui's state machine object</title>
+                <programlisting>
+from nscldaq.readoutgui.StateMachine import ReadoutStateMachine <co id="sm.imports"/>
+from nscldaq.readoutgui.ReadoutGuiView import mainWindow
+
+def leave(fr : str, to : str) -&gt; None:                          <co id="sm.leave"/>
+    print(f'Leaving "{fr}" for "{to}"')
+
+def enter(fr : str, to: str) -&gt; None:                           <co id="sm.enter"/>
+    print(f'Entering "{fr}" from "{to}"')
+
+
+def precheck(fr : str, to: str) -&gt; None:                        <co id="sm.precheck"/>
+    run = mainWindow().centralWidget().RunParameters().run()
+    if run < 1000 and to == 'Active':
+        print('Run number must be 1000 or larger')
+        ReadoutStateMachine.instance().failedPrecheck()         <co id="sm.failetransition"/>
+
+def stateChanged(name : str) -&gt; None:                            <co id="sm.statechange"/>
+    print('New state is ' , name)
+
+sm = ReadoutStateMachine.instance()
+
+sm.precheck.connect(precheck)                                   <co id="sm.connections"/>
+sm.leave.connect(leave)
+sm.enter.connect(enter)
+sm.newstate.connect(stateChanged)
+                </programlisting>
+            </example>
+            <para>
+                This example shows how to establish signal handlers (slots) for the
+                signals that the state machine emits and how to fail a transition.
+                The <classname>ReadoutStateMachine</classname> is a singleton and, as with
+                singleton classes throughout the <command>pyReadoutGUi</command>
+                it has a class level <methodname>instance</methodname> which returns the singleton
+                instance.
+            </para>
+            <para>
+                In the list below, the callout numbers refer to the callouts inthe example.
+            </para>
+            <calloutlist>
+                <callout arearefs="sm.imports">
+                    <para>
+                        This line imoprts the <classname>ReadoutStateMachine</classname> which
+                        is the class that maintains, and manages state transitions.
+                        The next line, imports a function that allows us to access
+                        the GUI elements of <command>pyReadoutGui</command>.
+                        We'll need that to get the run number.
+                    </para>
+                </callout>
+                <callout arearefs="sm.leave">
+                    <para>
+                        This function is a <firstterm>slot</firstterm> that will handle
+                        the signal from the state manager that is emitted when a state
+                        transition is beginning.  It indicates a state is being left.
+                        The <parameter>fr</parameter> is the name of the state being
+                        left and <parameter>to</parameter> is the name of the
+                        state that will be entered.
+                    </para>
+                </callout>
+                <callout arearefs="sm.enter">
+                    <para>
+                        Similarly, this slot will be connected to the signal that is emitted
+                        when a new state is being entered.
+                    </para>
+                </callout>
+                <callout arearefs="sm.precheck">
+                    <para>
+                        Prior to beginning a state transition, the state manager emits the
+                        <literal>precheck</literal> state.  This gives code a chance
+                        to determine if the state transition is likely to succeed.  This
+                        function will be a slot for that signal.  We get the run number
+                        of the new state and, if the transition is to the <literal>Active</literal>
+                        state, we ensure it is at least 1000.  If not, we print a message and
+                        tell the state manager that the precheck failed.  This will abort the
+                        start of the run. 
+                    </para>
+                    <para>
+                        Note that since we can't start a run with a run number less than
+                        1000, this code won't get executed on a resume.
+                    </para>
+                </callout>
+                <callout arearefs="sm.statechange">
+                    <para>
+                        Finally, when the state change is completed, the <literal>newstate</literal>
+                        signal is emitted.  The <parameter>name</parameter> parameter of slots for
+                        this signal is the name of the new state.
+                    </para>
+                </callout>
+                <callout arearefs="sm.connections">
+                    <para>
+                        Having used the <methodname>instance</methodname> class method of the
+                        <classname>ReadoutStateMachine</classname> class, to get the singleton
+                        state manager, these lines of code connect the signals to our slot functions.
+                    </para>
+                </callout>
+            </calloutlist>
         </section>
+        <section id='sec.pyreadoutgui.guistruct'>
+            <title id='sec.pyreadoutgui.guistruct.title'>The user interface and how to get the run parameters</title>
+            <para>
+                In this section, we will describe the structure of the GUI and how to access
+                its components.  Our example  will show how to get the  information from
+                the widgets in the GUI.  Future sections
+            </para>
+        </section>    
         <section>
             <title>How to extend the configuration save/restore system</title>
             <para>
                 TEXT
             </para>
         </section>
+        
         <section>
             <title>How to add output windows to the output tabbed system and write to them.</title>
             <para>
@@ -1103,6 +1292,12 @@ CalloutExtensionManager.instance().addExtension(MyExtension())                  
         </section>
         <section>
             <title>Adding messages to the status bar of the GUI.</title>
+            <para>
+                TEXT
+            </para>
+        </section>
+        <section>
+            <title>Writing and adding event source types</title>
             <para>
                 TEXT
             </para>
