@@ -1358,15 +1358,275 @@ def precheck(fr : str, to: str) -&gt; None:
         <section>
             <title>How to extend the configuration save/restore system</title>
             <para>
-                TEXT
+                The file <filename>readoutguiconfig.py</filename> is written periodically
+                by <command>pyReadoutGui</command> it is imported when the program starts.
+                This file contains python variable definitions that capture the configuration
+                of the program.  
+            </para>
+            <para>
+                If your code needs to save settings to this file, this is possible.  Since
+                the convention is that this file just contains a bunch of variable definitons,
+                saving too much information is not problematic.
+            </para>
+            <para>
+                You can add to the contents of the configuration file by:
+            </para>
+            <orderedlist>
+                <listitem>
+                    <para>
+                        Writing a <firstterm>Serializer</firstterm> class. This class
+                        has two methods, <methodname>serialize</methodname>, which writes
+                        the configuration items you need and
+                        <methodname>deserialize</methodname> which interprets the
+                        contents of the configuration file you care about.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        Registering an instance of your serializer with the 
+                        <classname>SerializationManager</classname> singleton.
+                    </para>
+                </listitem>
+            </orderedlist>
+            <para>
+                A few notes:  
+            </para>
+            <itemizedlist>
+                <listitem>
+                    <para>
+                        <filename>readoutguiinit.py</filename> is imported prior to 
+                        reading <filename>readoutguiconfig.py</filename> so serializers
+                        registered in that file will be invoked.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        Your deserializer must be prepared for your variable 
+                        not to be set the first time it is run.
+                    </para>
+                </listitem>
+            </itemizedlist>
+            <para>
+                Our example is a bit silly but we want to use it to show how all of this
+                works rather than to do something sensible.  Have a look at the
+                <filename>readoutguiinit.py</filename> below.
+            </para>
+            <example>
+                <title>Extending <command>pyReadoutGui</command>'s saved configuration</title>
+                <programlisting>
+import types
+import io
+
+from nscldaq.readoutgui.StateSaveRestore import Serializer, SerializationManager <co id="config.imports"/>
+from nscldaq.readoutgui.ReadoutGuiView import mainWindow
+
+class MySerializer(Serializer):                             <co id='config.serializer' />
+    def serialize(self, destination: io.TextIOBase) -> None:
+        print('ExperimentTitle = "S800 charge exchange"', file= destination) <co id="config.serialize"/>
+
+    def deserialize(self, restored : types.ModuleType) -> None:
+        try:
+            title = restored.ExperimentTitle               <co id="config.deserialize"/>
+            
+        except AttributeError:
+            title = 'Experiment not yet restored' <co id="config.default"/>
+
+mainWindow().setWindowTitle(title)                       <co id='config.settitle' />
+
+
+SerializationManager.instance().addSerializer(MySerializer()) <co id="config.register"/>
+                </programlisting>
+            </example>
+            
+            <para>
+                Let's go through the code step by step.
+            </para>
+            <calloutlist>
+                <callout arearefs="config.imports">
+                    <para>
+                        In addition to  a few standard imports needed to do type annotations,
+                        we have to import the <classname>Serializer</classname> base class and
+                        <classname>SerializationManager</classname> in order to register our
+                        serializer.  We also import the <function>mainWindow</function> so that
+                        we can set the window's title.
+                    </para>
+                </callout>
+                <callout arearefs="config.serializer">
+                    <para>
+                        As described above, the first step in the process of extending the
+                        configuration file is to define a class which is derived from
+                        <classname>Serializer</classname>.
+                    </para>
+                </callout>
+                <callout arearefs="config.serialize">
+                    <para>
+                        A <classname>Serializer</classname> class's <methodname>serialize</methodname>
+                        is passed a text file handle. It is expected to write whatever it wants to save
+                        as valid Python code in that file.  In our case we just write a variable
+                        definition for <varname>ExperimentTitle</varname>.
+                    </para>
+                </callout>
+                <callout arearefs="config.deserialize">
+                    <para>
+                        The <methodname>deserialize</methodname> method is handed a module reference.
+                        This is the the module the configuration was imported into. We just
+                        pull the <varname>ExperimentTitle</varname> from that module into our
+                        <varname>title</varname> local variable.
+                    </para>
+                </callout>
+                <callout arearefs="config.default">
+                    <para>
+                        If the variable does not exist, our attempt to access it will
+                        raise an <classname>AttributeError</classname> exception.
+                        In that case, we just set the title to 
+                        <literal>Experiment not yet restored</literal>
+                    </para>
+                </callout>
+                <callout arearefs="config.settitle">
+                    <para>
+                        This line of code sets the window title of the application to
+                        whatever <varname>title<</varname> wound up being.
+                    </para>
+                </callout>
+                <callout arearefs="config.register">
+                    <para>
+                        In order for our serializer to do anything we must register an
+                        instance of it with the <classname>SerializationManager</classname>
+                        singleton.  This line of code invokes the
+                        <methodname>addSerializer</methodname> method on the 
+                        <classname>SerializationManager</classname> singleton.
+                    </para>
+                </callout>
+            </calloutlist>
+            <para>
+                When you run <command>pyReadoutGui</command> with this <filename>readoutguiinit.py</filename>
+                file, the gui window title will be <literal>Experiment not yet restored</literal> since
+                the configuration file does not have our configuration.  Subsequent runs, the
+                window title will be <literal>S800 charge exchange</literal> which was saved to the
+                configuration file.
+            </para>
+            <para>
+                The configuration file <filename>readoutguiconfig.py</filename>
+                will have lines in it like this:
+            </para>
+            <informalexample>
+                <programlisting>
+#  configuration from  MySerializer
+ExperimentTitle = "S800 charge exchange"
+                </programlisting>
+            </informalexample>
+            <para>
+                Note that, in addition to our variable definition, the file contains a 
+                comment indicating that comes from the class <classname>MySerializer</classname>.
+                This, hopefully, will incentivize you to give your serialization classes more
+                meaningful names than I have.
+            </para>
+            <para>
+                If you look through <filename>readoutguiconfig.py</filename> with this in mind,
+                you'll see that there are comments indicating that <command>pyReadoutGui</command>
+                has highly modularized its configuration.  If you have to add configuration from
+                several sources, I encourage you to do that as well rather than creating a 
+                monolithic, monster, of a <classname>Serializer</classname>
             </para>
         </section>
         
         <section>
             <title>How to add output windows to the output tabbed system and write to them.</title>
             <para>
-                TEXT
+                We have seen that one of the component's of the main window is an
+                <classname>OutputManager</classname>. The <classname>OutputManager</classname>
+                is a tabbed widget, where each tab contains an <classname>OutputWindow</classname>.
+                You can add your own output windows to the manager and write messages to them.
             </para>
+            <para>
+                The example below shows how to add an output window and write
+                an elapsed time to it every second.  Every minute, a message is written
+                to the main window and to the visible output tab using the
+                <classname>OutputManager</classname> emergency message facility.
+            </para>
+            <example>
+                <title>Adding output windows</title>
+                <programlisting>
+from nscldaq.readoutgui.ReadoutGuiView import mainWindow
+from PyQt6.QtCore import QTimer
+
+  
+class PeriodicMessage:                                      <<co id="ow.class"/>
+    def __init__(self):
+        self._elapsed : int = 0   # Elapsed seconds.
+        self._om  = mainWindow().centralWidget().Outputs()  <co id="ow.manager"/>
+        self._mytab = self._om.addOutput('Ticktock')        <co id='ow.addtab' />
+
+        self._timer = QTimer()
+        self._timer.setInterval(1000)
+        self._timer.setSingleShot(False)                    <co id='ow.timer' />
+        self._timer.timeout.connect(self._tick)
+        self._timer.start()
+
+    def _tick(self) -> None:
+        self._elapsed += 1
+        self._mytab.append(f'{self._elapsed} seconds since we started')  <co id="os.append"/>
+        if self._elapsed % 60 == 0:
+            self._om.emergencyMessage('Another minute gone')   <co id="ow.emergency"/>
+
+
+ticktock = PeriodicMessage()                                <co id="ow.start"/>
+                </programlisting>
+            </example>
+            <para>
+                Let's go through this example line by line:
+            </para>
+            <calloutlist>
+                <callout arearefs="ow.class">
+                    <para>
+                        We'll make a class so that it can hold a bunch of state for us.
+                        One key piece of state is the elapsed time in seconds.
+                    </para>
+                </callout>
+                <callout arearefs="ow.manager">
+                    <para>
+                        Another piece of state is a reference to the output manager itself.
+                        We've already seen how to get this from the application's central widget.
+                    </para>
+                </callout>
+                <callout arearefs="ow.addtab">
+                    <para>
+                        This line of code asks the output manager to create a new output tab for us.
+                        What the method returns is a reference to an <classname>nscldaq.OutputWindow.OutputWindow</classname>
+                        object.  The text passed to <methodname>addOutput</methodname> will label the tab of that output 
+                        window. Note that if you provide the text of an existing tab, this
+                        method will return the output window for the existing tab, or create
+                        a new one if it does not exist.
+                    </para>
+                </callout>
+                <callout arearefs="ow.timer">
+                    <para>
+                        All of this code creates a <classname>QTimer</classname> which signals
+                        its <literal>timeout</literal> signal every second.  We connect that
+                        signal to our class's <methodname>tick</methodname>
+                    </para>
+                </callout>
+                <callout arearefs="os.append">
+                    <para>
+                        The <methodname>tick</methodname> unconditionally appends a mesage to
+                        our output window showing how many seconds have elapsed.
+                    </para>
+                </callout>
+                <callout arearefs="ow.emergency">
+                    <para>
+                        Every minute, our <methodname>tick</methodname> method outputs 
+                        an emergency message to the output manager. Emergency messages
+                        are in red and displayed on both the main tab and the
+                        currently displayed tab.
+                    </para>
+                </callout>
+                <callout arearefs="ow.start">
+                    <para>
+                        Creating an instance of our <classname>PeriodicMessage</classname>
+                        starts all of this off.
+                    </para>
+                </callout>
+            </calloutlist>
         </section>
         <section>
             <title>How to add menus to the <command>pyReadoutGui</command> menubar.</title>
