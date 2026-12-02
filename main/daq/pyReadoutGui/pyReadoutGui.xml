@@ -2087,7 +2087,30 @@ disable.clicked.connect(lambda: toggleEnable(disable, myButtons))               
         <section>
             <title>Adding messages to the status bar of the GUI.</title>
             <para>
-                TEXT
+                The very bottom of a <classname>QMainWIndow</classname> is a status bar widget.
+                This widget can be used to display permanent objects (usually <classname>QLabel</classname> widgets)
+                and temporary messages. Temporary messages remain in place either until some timeout or
+                another message is displayed.
+            </para>
+            <para>
+                Unfortunately, adding a permanent widget, always obscures the temporary messages.  Therefore the
+                main window class for <command>pyReadoutGui</command> provides <methodname>setStatusMessage</methodname>
+                that displays a textual message.  Our example will show how to use that.
+            </para>  
+            <example>
+                <title>Displaying a message on the status bar</title>
+                <programlisting>
+from nscldaq.readoutgui.ReadoutGuiView import mainWindow
+
+mw = mainWindow()
+mw.setStatusMessage(f'Initialized from {__file__}') 
+
+                </programlisting>
+            </example>
+            <para>
+                This program sets the status message to indicate the path of the initialization script.
+                Note that to remove the message, simply set it to an empty string.  You can make temporary
+                messages by using a <classname>QTimer</classname> to do that after the appropriate amount of time.
             </para>
         </section>
         <section>
