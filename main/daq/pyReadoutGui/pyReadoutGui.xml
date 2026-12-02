@@ -1845,6 +1845,244 @@ menu.addAction(reset)
                 manage a set of horiztonally arranged pushbuttons, and will internally handle the
                 button clicks.
             </para>
+            <para>
+                Our example will create and add a widget that has a pair of side-by-side 
+                <classname>QPushButton</classname> widgets.  The left most button
+                actually does something useful - it brings up a browser open to the FRIB 
+                data acquisition group documentation page.  The rigt button just
+                writes some emergency text to the output windows.
+            </para>
+            <para>
+                Below that widget, we'll add a <classname>QCheckBox</classname> widget that will,
+                when checked disable out buttons widget.  Let's have a look at the code.
+            </para>
+            <example>
+                <title>Adding Widgets to <command>pyReadoutGui</command>'s user interface.</title>
+                <programlisting>
+import webbrowser                                                                  <co id="widgets.import.webbrowser"/>
+
+from nscldaq.readoutgui.ReadoutGuiView import mainWindow                           <co id="widgets.import.mw"/>
+from PyQt6.QtCore import Qt                                                        <co id="widgets.import.pyqt6"/>
+from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QPushButton, QWidget
+
+mw = mainWindow()
+layout = mw.centralWidget().layout()                                                <co id="widgets.getcwlayout"/>
+
+class AddedButtons(QWidget):                                                        <co id="widgets.addedbuttonsclass"/>
+    def __init__(self, parent : QWidget | None = None):
+        super().__init__(parent)                                                    <co id="widgets.adbc.superinit"/>
+        
+        layout = QHBoxLayout()                                                      <co id="widgets.adbc.layout"/>
+        self.setLayout(layout)
+        
+        self._docs = QPushButton('DAQ Docs', self)
+        layout.addWidget(self._docs)                                                <co id="widgets.adbc.docsbutton"/>
+        self._docs.clicked.connect(self._browseDocs)
+        
+        self._hello = QPushButton('Hello', self)
+        layout.addWidget(self._hello)                                               <co id="widgets.adbc.hellobutton"/>
+        self._hello.clicked.connect(self._hellomsg)
+    
+    def _browseDocs(self) -&gt; None:                                               <co id="widgets.adbc.browseslot"/>
+        webbrowser.open('http://docs.frib.msu.edu/daq')
+        
+    def _hellomsg(self) -&gt; None:                                                 <co id="widgets.adbc.helloslot"/>
+        mainWindow().centralWidget().Outputs().emergencyMessage('Hello world')
+
+
+myButtons = AddedButtons(mw)                                                        <co id="widgets.add.addbuttons"/>
+layout.addWidget(myButtons)
+
+def toggleEnable(disable : QCheckBox, buttons : AddedButtons) -&gt; None:           <co id="widgets.disableslot"/>
+    if disable.checkState() == Qt.CheckState.Checked:
+        state = False
+    else:
+        state = True
+    buttons.setEnabled(state)
+disable = QCheckBox('Disable', mw)                                                  <co id="widgets.addcheck"/>
+layout.addWidget(disable)
+
+disable.clicked.connect(lambda: toggleEnable(disable, myButtons))                   <co id="widgets.connectcheck"/>
+        
+                </programlisting>
+
+            </example>
+            <para>
+                Lets go through this example (almost) line by line:
+            </para>
+            <calloutlist>
+                <callout arearefs="widgets.import.webbrowser">
+                    <para>
+                        One of our buttons will open a web browser.  The simplest way to do that is
+                        to use the python <literal>webbrowser</literal> module which is imported here.
+                    </para>
+                </callout>
+                <callout arearefs="widgets.import.mw">
+                    <para>
+                        To add to the GUI, we need to get access to the application's main window. The
+                        <function>mainWindow</function> is the simplest way to do that and is imported here.
+                    </para>
+                </callout>
+                <callout arearefs="widgets.import.pyqt6">
+                    <para>
+                        Lastly, these two lines imoprt the bits and pieces we need from
+                        <literal>PyQt6</literal>
+                    </para>
+                </callout>
+                <callout arearefs="widgets.getcwlayout">
+                    <para>
+                        In order to add widgets to the GUI, we'll need the layout of
+                        its central widget.  These two lines obtain that and
+                        store it in the <varname>layout</varname> variable.
+                        We also save the main window in <varname>mw</varname>
+                        so that we can use it as a parent widget for some of
+                        our Qt objects.
+                    </para>
+                </callout>
+                <callout arearefs="widgets.addedbuttonsclass">
+                    <para>
+                        Here's where our class that contains the side-by-side buttons
+                        is defined. Note that it is derived from <classname>QWidget</classname>.
+                        THe main thing we will use from that is that <classname>QWidget</classname>
+                        objects can, themselves have a layout to position their children.
+                    </para>
+                </callout>
+                <callout arearefs="widgets.adbc.superinit">
+                    <para>
+                        <classname>QWidget</classname> derived classes must always explictily
+                        invoke the <classname>QWidget</classname> constructor.    In this case,
+                        our <methodname>__init__</methodname> (constructor) method has as a parameter
+                        a possible parent widget or <literal>None</literal>, defaulting to <literal>None</literal>.
+                        We pass that on to the <classname>QWidget</classname> constructor so that it can arrange
+                        to be parented if necessary.
+                    </para>
+                </callout>
+                <callout arearefs="widgets.adbc.layout">
+                    <para>
+                        These two lines create a <classname>QHBoxLayout</classname> widget, which lays
+                        out widgets in a horizontal stripe.  This then set as the layout for
+                        our widget.  Retaining it in the <varname>layout</varname> local variable
+                        is just so tha we don't have to always retrieve it everytime we want to 
+                        add something to it.  We could just as easily used
+                        <literal>self.layout().add....</literal> to add to the layout.
+                    </para>
+                </callout>
+                <callout arearefs="widgets.adbc.docsbutton">
+                    <para>
+                        Our left widget will now be a pushbutton labeled <literal>DAQ Docs</literal>.
+                        It becomes visible by adding it to <classname>AddedButton</classname>'s layout. 
+                        The layout will take care of positioning the button on the widget realtive to
+                        the other widgets we might add.  
+                    </para>
+                    <para>
+                        Connecting it's <literal>clicked</literal> signal to <methodname>_browseDocs</methodname>
+                        ensures that method is invoked when the button is clicked.  One advantage of using
+                        classes is that we can connect to forward references within the class, as the
+                        method merely needs to be defined when the connect is <emphasis>run</emphasis>
+                    </para>
+                </callout>
+                <callout arearefs="widgets.adbc.hellobutton">
+                    <para>
+                        Similarly, we add a button labeled <literal>Hello</literal> to the layout.
+                        The <classname>QHBoxLayout</classname> lays out things added to it left to right
+                        in the order in which they are added.  So this button will appear to the right
+                        of the <literal>DAQ Docs</literal> button.
+                    </para>
+                    <para>
+                        Clicking the button will invoke the <methodname>_helloMmsg</methodname> method.
+                    </para>
+                </callout>
+                <callout arearefs="widgets.adbc.browseslot">
+                    <para>
+                        This is the slot connected to clicking the <literal>DAQ Docs</literal> button.
+                        It uses the <literal>webbrowser</literal> module to open the default 
+                        web browser to the page <literal>http://docs.nscl.msu.edu/daq</literal>.
+                        This is the URL of the FRIB DAQ software group's documentation.
+                    </para>
+                </callout>
+                <callout arearefs="widgets.adbc.helloslot">
+                    <para>
+                        This is the slot connected to the button labeled <literal>Hello</literal>.
+                        It simply locates the output manager widget and uses its <methodname>emergencyMessage</methodname>
+                        to add a message to the main tab and the visible tab if that isn't the main tab.
+                    </para>
+                </callout>
+            </calloutlist>
+            <para>
+                You might notice that we've specified the widgets that are part of a 
+                <classname>AddedButtons</classname> object to be children of that widget.  Our main reason for
+                that is that if you enable/disable a <classname>QWidget</classname>, its children will also be
+                enable/disabled.   This is what makes our disable checkbox work.  
+            </para>
+            <para>
+                Continuing on with the rest of the <filename>readoutguiconfig.py</filename> script:
+            </para>
+            <calloutlist>
+                <callout arearefs="widgets.add.addbuttons">
+                    <para>
+                        These two line actually make a widget with our added buttons and add it to the
+                        layout for the central widget.  Since that layout is a 
+                        <classname>QVBoxLayout</classname> our buttons will show up below the bottom
+                        widget of the central widget, which is the output tabbed widget.
+                    </para>
+                </callout>
+                <callout arearefs="widgets.disableslot">
+                    <para>
+                        Since we've not chosen to package our checkbox with the class above (could be done by
+                        using a <classname>QVBoxLayout</classname> putting the buttons in a <classname>QHboxLayout</classname>
+                        then adding that layout to the widget's), we need to define the slot for the checkbox first.
+                        We're passing in the checkbox itself and the buttons.
+                    </para>
+                    <para>
+                        The state of the checkbutton is used to determine the parameter to pass to the 
+                        <methodname>setEnable</methodname> of the buttons.  This is implemented in the 
+                        <classname>QWidget</classname> class to set the enable state of all of its children.
+                    </para>
+                </callout>
+                <callout arearefs="widgets.addcheck">
+                    <para>
+                        Creates and adds the checkbutton to the central widget.  The checkbox will appear
+                        below our buttons and will be labeled <literal>Disable</literal>
+                    </para>
+                </callout>
+                <callout arearefs="widgets.connectcheck">
+                    <para>
+                        This connecdts the <literal>clicked</literal> method to a slot. I want to say a few
+                        words about this:
+                    </para>
+                    <orderedlist>
+                        <listitem>
+                            <para>
+                                Since Qt 6.7, checkbuttons have a new signal <literal>checkStateChanged</literal>
+                                which passes the new state of the checkbox to its slot. Unfortunately, the
+                                systems under which we are developing this code use version 6.4 which does not
+                                have this new signal available.   Therefore, we used the <literal>clicked</literal>
+                                signal <classname>QCheckBox</classname> inherits from <classname>QAbstractButton</classname>.
+                            </para>
+                        </listitem>
+                        <listitem>
+                            <para>
+                                The connection performed is a trick to allow additional parameters to be
+                                passed to the actual slot.  We create/pass a lambda that calls
+                                <function>toggleEnable</function>
+                                passing the actual parameters we want the slot to have.  If you want to 
+                                know more about lambda functions, one resourcde is:
+                                <ulink url='https://www.geeksforgeeks.org/python/python-lambda-anonymous-functions-filter-map-reduce/' />
+                                is a tutorial on lambda functions.
+                            </para>
+                            <para>
+                                This trick of making the connection between a signal and a lambda is often used
+                                in PyQt to pass additional parameters, we want the actual slot to have.  In this
+                                case, it's one way to make it unecessary for
+                                <function>toggleEnable</function> to have access to global variables. 
+                                Furthermore, if our GUI was more complex, with more than one checkbox controlling the
+                                state of chunks of that GUI, this function can be connected indirectly through
+                                lambas to handle all of those checkboxes.
+                            </para>
+                        </listitem>
+                    </orderedlist>
+                </callout>
+            </calloutlist>
         </section>
         <section>
             <title>Adding messages to the status bar of the GUI.</title>
