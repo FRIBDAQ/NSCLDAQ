@@ -1631,13 +1631,219 @@ ticktock = PeriodicMessage()                                <co id="ow.start"/>
         <section>
             <title>How to add menus to the <command>pyReadoutGui</command> menubar.</title>
             <para>
-                TEXT
+                The user interface of <command>pyReadoutGui</command> is extensible.
+                In this section we see how to add menus to the application's menu bar.
+                We assume that you are familiar with the Qt/PyQt menu classes.
+                The key point, in all of this is that the application main window is
+                derived from <classname>QMainWindow</classname> so all of the methods
+                of <classname>QMainWindow</classname> are exposed.
             </para>
+            <para>
+                Our example will add a menu called <literal>GRETA</literal> to the
+                menubar.  This menu will have entries to configure GRETA, show the GRETA
+                configuration and to Reset GRETA which is only enabled if configure has been
+                clicked at least once.
+            </para>
+            <para>
+                Note that these menu commands don't actually do anything useful or interesting.
+                They just squawk a message box when they are clicked.
+            </para>
+            <example>
+                <title>Adding menus to <command>pyReadoutGui</command></title>
+                <programlisting>
+from nscldaq.readoutgui.ReadoutGuiView import mainWindow <co id="menu.importmw"/>
+from PyQt6.QtGui import QAction                          <co id="menu.importpyqt"/>
+from PyQt6.QtWidgets import QMessageBox
+
+mw = mainWindow()                                        <co id="menu.addmenu"/>
+menubar = mw.menuBar()
+menu    = menubar.addMenu('GRETA')
+                                                  
+def configureGreta(_) -&gt; None:                        <co id='menu.slot.configure' />
+    global reset
+    reset.setEnabled(True)
+    QMessageBox.information(mainWindow(), 'config', 'Would configure GRETA')
+
+def showGretaConfig(_) -&gt; None:                       <co id="menu.slot.showconfig"/>
+    QMessageBox.information(mainWindow(), 'show', "Would show GRETA's configuration")
+
+def resetGreta(_) -&gt; None:                            <co id="menu.slot.reset"/>
+    QMessageBox.question(mainWindow(), 'Reset?', 'Are you sure you want to reset GRETA')
+
+
+configure = QAction('Configure...', menu)
+configure.triggered.connect(configureGreta)              <co id="menu.action.configure"/>
+menu.addAction(configure)
+
+showconfig = QAction('Show...', menu)
+showconfig.triggered.connect(showGretaConfig)           <co id="menu.action.show"/>
+menu.addAction(showconfig)
+
+menu.addSeparator()                                     <co id="menu.separator"/>
+
+reset = QAction('Reset', menu)
+reset.setEnabled(False)                                 <<co id="menu.reset"/>
+reset.triggered.connect(resetGreta)
+menu.addAction(reset)
+                </programlisting>
+            </example>
+            <para>
+                If you run <command>pyReadoutGui</command> with this code in your
+                <filename>readoutguiinit.py</filename> file, the GUI will have a new 
+                menu labeled <guimenu>GRETA</guimenu>.  This menu will have the
+                items:
+                <itemizedlist>
+                    <listitem>
+                        <para>
+                            <guimenuitem>Configure...</guimenuitem>, which will pop up a message
+                            box informing you that it would configure GRETA.  Clicking this menu
+                            will also enable the last menu item.
+                        </para>
+                    </listitem>
+                    <listitem>
+                        <para>
+                            <guimenuitem>Show...</guimenuitem> which will pop up a message box
+                            indicating that it would show the configuration of GRETA.
+                        </para>
+                    </listitem>
+                    <listitem>
+                        <para>
+                            <guimenuitem>Reset</guimenuitem>, which is intially disabled, but 
+                            is enaled once <guimenu>GRETA</guimenu>&rarr;<guimenuitem>Configure...</guimenuitem>
+                            is clicked.  WHen this is clicked, a question box will be popped up 
+                            asking for confirmation for the reset.
+                        </para>
+                    </listitem>
+                </itemizedlist> 
+            </para>
+            <para>
+                There will alos be a line separating the <guimenuitem>Show...</guimenuitem> menu item 
+                from <guimenuitem>Reset</guimenuitem>
+            </para>
+            <para>
+                In the annotations/descriptions below, the numbers refer to the callouts in the
+                code in the example.  
+            </para>
+            <calloutlist>
+                <callout arearefs="menu.importmw">
+                    <para>
+                        Imports the <function>mainWindow</function> we'll need it to be able to 
+                        add menus to its menubar.
+                    </para>
+                </callout>
+                <callout arearefs="menu.importpyqt">
+                    <para>
+                        These two lines import the things we need from PyQt6 to be able to make
+                        add our menus and perform some nominal actions when they are clicked.
+                    </para>
+                </callout>
+                <callout arearefs="menu.addmenu">
+                    <para>
+                        This block of code gets the main window, its menubar and adds a new menu
+                        labelled <guimenu>GRETA</guimenu> to the right of its exising menus.
+                        The variable <varname>menu</varname> is a <classname>QMenu</classname>
+                        and we'll be adding menu items to it.
+                        Note that to add menu items to the menu and bind them to code,
+                        we'll need to define slots for each of the menu actions first:
+                    </para>
+                </callout>
+                <callout arearefs="menu.slot.configure">
+                    <para>
+                        This slot will handle the <guimenu>GRETA</guimenu>&rarr;<guimenuitem>Configure...</guimenuitem>
+                        action.   Note that the <varname>reset</varname> global variable will be the
+                        <classname>QAction</classname> for the <guimenu>GRETA</guimenu>&rarr;<guimenuitem>Reset</guimenuitem>
+                        menu item.  We enable it so that once GRETA has been configured, the
+                        <guimenu>GRETA</guimenu>&rarr;<guimenuitem>Reset</guimenuitem> menu item can be clicked.
+                    </para>
+                </callout>
+                <callout arearefs="menu.slot.showconfig">
+                    <para>
+                        This slot will handle the action for the <guimenu>GRETA</guimenu>&rarr;<guimenuitem>Show...</guimenuitem>.
+                        It just pops up a message box indicating it has beeen clicked.                    
+                    </para>
+                </callout>
+                <callout arearefs="menu.slot.reset">
+                    <para>
+                        This slot will handle the action for the <guimenu>GRETA</guimenu>&rarr;<guimenuitem>Reset</guimenuitem>.
+                        It will pop up a confirmation dialog and, in the readl world, if the user selected
+                        <guibutton>Yes</guibutton> would perform the reset.
+                    </para>
+                </callout>
+            </calloutlist>
+            <para>
+                The next block of code are quite similar. The follow the pattern needed to stock the <varname>menu</varname>
+                <classname>QMenu</classname> object.  First an action is created, next it's <literal>triggered</literal>
+                signal is connected to the slot we want to handle that menu entry.  The slot accepts a boolean parameter
+                which only has meaning for widgets added to the menu that are checkboxes.  In that case, they are the 
+                state of the checkbox.
+                Finally, the action is added to the menu. 
+            </para>
+            <para>
+                With this in mind, let's look at the remainder of the code.
+            </para>
+            <calloutlist>
+                <callout arearefs="menu.action.configure">
+                    <para>
+                        Creates and adds the <classname>QAction</classname>
+                        <guimenu>GRETA</guimenu>&rarr;<guimenuitem>Configure...</guimenuitem> and
+                        connects its <literal>triggered</literal> signal to <function>configureGreta</function>, which we've already
+                        described.
+                    </para>
+                </callout>
+                <callout arearefs="menu.action.show">
+                    <para>
+                        Creates and adds the <classname>QAction</classname>
+                        <guimenu>GRETA</guimenu>&rarr;<guimenuitem>Show...</guimenuitem> and
+                        connects its <literal>triggered</literal> signal to <function>showGretaConfig</function>, which we've already
+                        described.
+                    </para>
+                </callout>
+                <callout arearefs="menu.separator">
+                    <para>
+                        Adds the separating line above <guimenu>GRETA</guimenu>&rarr;<guimenuitem>Reset</guimenuitem>.
+                    </para>
+                </callout>
+                <callout arearefs="menu.reset">
+                    <para>
+                        Creates and adds the <classname>QAction</classname>
+                        <guimenu>GRETA</guimenu>&rarr;<guimenuitem>Reset</guimenuitem> and
+                        connects its <literal>triggered</literal> signal to <function>resetGreta</function>, which we've already
+                        described. Note that this action is initially not enabled.
+                    </para>
+                </callout>
+            </calloutlist>
         </section>
         <section>
             <title>How to add additional user interface elements to the GUI</title>
             <para>
-                TEXT
+                This section assumes a general knowledge of Qt6 widgets, Qt6 layouts and 
+                their bindings to python in PyQt6.  
+            </para>
+            <para>
+                The simplest way to add elements to the user interface is to put them
+                below the widgets that make up the main window's central widget.  You can do this by
+                knowning that the top level layout of <command>pyReadoutGui</command>'s central widget
+                is a <classname>QVBoxLayout</classname>.  This organizes widgets in vertical strips.
+                Alternatively, if  a vertical layout of your widgets is suitable, you can just
+                directly add them to the central widget's layout.
+            </para>
+            <para>
+                 So one alternative method to add user interace elements to the <command>pyReadoutGui</command>
+                 in general is to create a suitable layout to organiza your own widgets,
+                 place the widgets you want in that layout and add that layout to the 
+                 layout of the central widget.
+            </para>
+            <para>
+                The method above is suitable for a few widgets.  Another method, suitable for more
+                complex layouts is to creat your own class derived from <classname>QWidget</classname>
+                laying out subwidgets as you choose and adding that widget to the central widget's
+                layout.
+            </para>
+            <para>
+                The example code below will use both approaches.  Adding a checkbox that,
+                when checked will disable a set of widgets that are managed by a class.  The class will
+                manage a set of horiztonally arranged pushbuttons, and will internally handle the
+                button clicks.
             </para>
         </section>
         <section>
