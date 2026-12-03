@@ -9,22 +9,30 @@
 
      Authors:
              Ron Fox
-             Jeromy Tompkins 
+             Jeromy Tompkins
 	     NSCL
+	     Aaron Chester
+	     FRIB
 	     Michigan State University
 	     East Lansing, MI 48824-1321
 */
 
-/** @file:  readrings
- *  @brief: cookbook that shows how to read ringbuffers from file or ringbuffers.
+/** @file:  checkevfiles.cpp
+ *  @brief: Check that physics event timestamps increment by one across a run.
  */
 
 
 /**
- *  This program shows how to get data from a source of ring items.
- *  The ring item source can be either a file or a ringbuffer (local or remote).
+ *  Reads the event file segments of a run and verifies that the body-header
+ *  timestamp of each PHYSICS_EVENT increments by one.  A mismatch is reported
+ *  to stderr and timestamp tracking resynchronizes to the value just seen.
  *
- *    The program accepts a single parameter, The URI of the ringbuffer.
+ *    The run number is given by the --run option.  The program opens the
+ *    segments run-NNNN-SS.evt (SS = 00, 01, ...) in the current directory
+ *    until a segment cannot be opened.
+ *
+ *  Usage:
+ *     checkevfiles --run=N
  */
 
 // header files:
@@ -43,71 +51,56 @@
 #include <stdio.h>
 #include <cstdlib>
 #include <memory>
+#include <string>
 #include <vector>
 #include <cstdint>
+
+#include "checkevfiles_cmdline.h"
 
 static void
 processRingItem(CRingItem& item);   // Forward definition, see below.
 
-static std::string makeUri(const char* runText, int segment)
+static std::string makeUri(int run, int segment)
 {
     char uri[1000];
-    int run = atoi(runText);
     sprintf(uri, "file://./run-%04d-%02d.evt", run, segment);
     return std::string(uri);
-    
-}
 
-/**
- * Usage:
- *    This outputs an error message that shows how the program should be used
- *     and exits using std::exit().
- *
- * @param o   - references the stream on which the error message is printed.
- * @param msg - Error message that precedes the usage information.
- */
-static void
-usage(std::ostream& o, const char* msg)
-{
-    o << msg << std::endl;
-    o << "Usage:\n";
-    o << "  readrings run\n";
-    o << "      run - Number of the run - which must be in the cwd";
-    std::exit(EXIT_FAILURE);
 }
 
 
 /**
  * The main program:
- *    - Ensures we have a URI parameter (and only a URI parameter).
- *    - Constructs a data source.
- *    - Reads items from the data source until the data source is exhausted.
+ *    - Parses the --run option (the run number).
+ *    - Walks the run's segments (run-NNNN-SS.evt), constructing a data source
+ *      for each in turn.
+ *    - Reads items from each segment, checking PHYSICS_EVENT timestamps, until
+ *      a segment cannot be opened (end of run).
  *
- *  @note Online ringbuffers are never exhausted.  The program will just block
- *        when the ringbuffer is empty until the ring has new data.
- *  @note Because of the note above, this function never exits for online sources.
+ *  @note The timestamp check assumes timestamps increment by one per event.
  */
 
 int
 main(int argc, char** argv)
 {
-    // Make sure we have enough command line parameters.
-    
-    if (argc != 2) {
-        usage(std::cerr, "Not enough command line parameters");
+    // Parse the command line (gengetopt enforces the required --run option).
+
+    gengetopt_args_info args;
+    if (cmdline_parser(argc, argv, &args) != 0) {
+        std::exit(EXIT_FAILURE);
     }
     // Create the data source.   Data sources allow us to specify ring item
     // types that will be skipped.  They also allow us to specify types
     // that we may only want to sample (e.g. for online ring items).
-    
+
     std::vector<std::uint16_t> sample;     // Insert the sampled types here.
     std::vector<std::uint16_t> exclude;    // Insert the skippable types here.
     CDataSource* pDataSource;
     std::string uri;
     int segment(0);
-    
+
     while (1) {
-        uri = makeUri(argv[1], segment);
+        uri = makeUri(args.run_arg, segment);
         std::cerr << "Processing segment " << segment << " (" << uri << ")\n";
         try {
             
@@ -118,8 +111,8 @@ main(int argc, char** argv)
                 std::cerr << "Failed to open event source: " << uri <<std::endl;
                 exit(EXIT_SUCCESS);
         }
-        // The loop below consumes items from the ring buffer until
-        // all are used up.  The use of an std::unique_ptr ensures that the
+        // The loop below consumes items from this segment's data source until
+        // it is exhausted.  The use of an std::unique_ptr ensures that the
         // dynamically created ring items we get from the data source are
         // automatically deleted when we exit the block in which it's created.
         
@@ -132,16 +125,17 @@ main(int argc, char** argv)
         pDataSource = nullptr;
         segment++;
     }
-    // We can only fall through here for file data sources... normal exit
+    // Not reached: the loop ends via exit(EXIT_SUCCESS) when the next segment
+    // cannot be opened.
     
     std::exit(EXIT_SUCCESS);
 }
 /**
  * processRingItem.
- *    Modify this to put whatever ring item processing you want.
- *    In this case, we just output a message indicating when we have a physics
- *    event.  You  might replace this with code that decodes the body of the
- *    ring item and, e.g., generates appropriate root trees.
+ *    Checks each PHYSICS_EVENT's body-header timestamp against the expected
+ *    value (starting at 1, then +1 per event).  A mismatch is reported on
+ *    stderr and the expectation resynchronizes to the value seen + 1.  A
+ *    PHYSICS_EVENT without a body header is also reported.
  *
  *  @param item - references the ring item we got.
  */

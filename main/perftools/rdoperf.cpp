@@ -8,123 +8,132 @@
      http://www.gnu.org/licenses/gpl.txt
 
      Authors:
-             Ron Fox
-             Giordano Cerriza
-	     NSCL
-	     Michigan State University
-	     East Lansing, MI 48824-1321
+        Ron Fox
+        Giordano Cerriza
+        Aaron Chester
+        FRIB
+        Michigan State University
+        East Lansing, MI 48824-1321
 */
 
-/** @file:  rdoperf.cpp
- *  @brief: Monitor the rate of data into a ring buffer.
+/** @file  rdoperf.cpp
+ *  @brief Monitor the rate of data into a ring buffer.
+ *  @details
+ *  Samples the data rate into a ring buffer --nsamples times, --interval-ms
+ *  milliseconds apart, and reports the aggregate rate and per-sample
+ *  statistics.  The rate can also be shown live on a meter server.
+ *
+ * Usage:
+ *    rdoperf --ring=NAME [--nsamples=N] [--interval-ms=MS] \
+ *            [--meter-host=HOST] [--meter-port=PORT] [--logfile=FILE] [--verbose]
  */
 
-#include "MeterApi.h"
-#include "utils.h"
-#include <unistd.h>
-#include <time.h>
-#include <CRingBuffer.h>
 #include <iostream>
-#include <stdlib.h>
-#include <Exception.h>
+#include <memory>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string>
+#include <time.h>
+#include <unistd.h>
 
+#include <CRingBuffer.h>
+#include <Exception.h>
 
+#include "MeterApi.h"
+#include "StatsLog.h"
+#include "rdoperf_cmdline.h"
+#include "utils.h"
 
-// True if the CLOCK_REALTIME - has 10x the resolution ms or better.
-static bool resolutionOk(int ms)
-{
-    timespec res;
-    int stat = clock_getres(CLOCK_REALTIME, &res);
-    if (stat) {
-        perror("Getting clock resolution");
-        exit(EXIT_FAILURE);
-    }
-    long ns = ms * 1000*1000;    // number of ns in the ms.
-    long resns = res.tv_nsec + 1.0e9*res.tv_sec;
-    return (resns * 10.0 ) < ns;
-}
-
-
-static void usage()
-{
-    std::cerr << "Usage\n";
-    std::cerr << "   rdoperf ring ms host port\n";
-    std::cerr << "Where:\n";
-    std::cerr << "   ring - name of the ring being monitored\n";
-    std::cerr << "   ms - milliseconds between measurements\n";
-    std::cerr << "   host, port - specify the host/port on which the meter server runs\n";
+// True if the CLOCK_REALTIME resolution is finer than 1/10 of ms.
+static bool resolutionOk(int ms) {
+  timespec res;
+  int stat = clock_getres(CLOCK_REALTIME, &res);
+  if (stat) {
+    perror("Getting clock resolution");
+    exit(EXIT_FAILURE);
+  }
+  long ns = long(ms) * 1000 * 1000; // number of ns in the ms (no int overflow).
+  long resns = res.tv_nsec + 1.0e9 * res.tv_sec;
+  return (resns * 10.0) < ns;
 }
 
 /**
  * main
- *    Usage:
- *       rdoperf ring-name ms host port
+ *    Samples the ring (--ring) --nsamples times, --interval-ms apart, then
+ *    appends a summary to --logfile (no summary is written without it).
  *
- *    - ring-name - ring buffer into which data are being put.
- *    - ms        - number of millisecs/sample.
- *    - host      - host running the meter server.
- *    - port      - Port the meter server is listening on.
- * @note -each interval is of the form:
+ * @note - each sample is of the form:
  *        - Empty ring
  *        - sleep
  *        - get bytes in ring
  *        - figure out time difference
- *        - report time difference to meter server.
+ *        - report the rate to the meter server (when --meter-host is given).
  *
  *  Now some caveats:
- *        
- * @note - we require the clock resolution be at least 10x the sampling
- *         interval.
- * @note - There's some small skew in the time measurement; specifically
- *         the time between emptying the ring buffer and reading the interval
- *         start time - during which the producer is happily stuffing data
- *         into the ring.
+ *
+ * @note - we require the clock resolution to be finer than 1/10 of the
+ *         sampling interval.
+ * @note - The window starts before the skip(), so it is the interval plus
+ *         the time to skip and any sleep overshoot.  Data the producer puts
+ *         while skip() runs is counted (skip() only discards what was
+ *         available when it was called); data put between reading the start
+ *         time and that call is discarded, so readings are very slightly
+ *         low.
  */
-int main(int argc, char** argv)
-{
-    argv++; argc--;             // Skip the command name string.
-    if (argc != 4) {
-        usage();
-        exit(EXIT_FAILURE);
+int main(int argc, char **argv) {
+  gengetopt_args_info args;
+  if (cmdline_parser(argc, argv, &args) != 0)
+    exit(EXIT_FAILURE);
+
+  int ms = args.interval_ms_arg; // ms per sample.
+  if (ms <= 0) {
+    std::cerr << "interval-ms must be > 0\n";
+    exit(EXIT_FAILURE);
+  }
+  try {
+    CRingBuffer ring(args.ring_arg); // We're timing this ring.
+
+    std::string logpath = args.logfile_given ? args.logfile_arg : "";
+
+    std::unique_ptr<Meter> pMeter; // Meter named after the ring.
+    if (args.meter_host_given)
+      pMeter.reset(new Meter(args.meter_host_arg, args.meter_port_arg,
+                             args.ring_arg, 1.0, 1.0e10, true));
+
+    // Be sure that clocks have needed resolution.
+
+    if (!resolutionOk(ms)) {
+      std::cerr << "High precision clock does not have sufficient resolution\n";
+      std::cerr << "to assure timing accuracy for " << ms
+                << "ms measurement interval\n";
+      exit(EXIT_FAILURE);
     }
-    try {
-        CRingBuffer ring(argv[0]);        // We're timing this ring.
-        
-        int ms = atoi(argv[1]);           // ms per interval.
-        if (ms <= 0 ) {
-            usage();
-            exit(EXIT_FAILURE);
-        }
-        
-        Meter meter(argv[2], atoi(argv[3]), argv[0], 1.0, 1.0e10, true);  // Meter named after ring.
-        
-        // Be sure that clocks have needed resolution.
-        
-        if (!resolutionOk(ms)) {
-            std::cerr << "High precision clock does not have sufficient resolution\n";
-            std::cerr << "to assure timing accuracy for " << ms << "ms measurment interval\n";
-            exit(EXIT_FAILURE);
-        }
-        timespec start, stop;
-        while(1) {
-            clock_gettime(CLOCK_REALTIME, &start);
-            ring.skip(ring.availableData());
-            usleep(ms*1000);            // Let data come in.
-            size_t bytesInRing = ring.availableData();
-            clock_gettime(CLOCK_REALTIME, &stop);
-            
-            uint64_t nsDiff = hrDiff(stop, start);
-            double rate = (double)(bytesInRing)/(nsDiff) * 1.0e9;
-            meter.set(rate);
-            
-            std::cout << bytesInRing << " in " << nsDiff << " -> "
-                      << rate << "bytes/sec\n";
-            
-        }
+    StatsLog stats(args.ring_arg);
+    timespec start, stop, tStart, tNow;
+    clock_gettime(CLOCK_REALTIME, &tStart);
+    for (long i = 0; i < args.nsamples_arg; ++i) {
+      clock_gettime(CLOCK_REALTIME, &start);
+      ring.skip(ring.availableData());
+      usleep(ms * 1000); // Let data come in.
+      size_t bytesInRing = ring.availableData();
+      clock_gettime(CLOCK_REALTIME, &stop);
+
+      uint64_t nsDiff = hrDiff(stop, start);
+      double rate = (double)(bytesInRing) / (nsDiff)*1.0e9;
+      if (pMeter)
+        pMeter->set(rate);
+      stats.add(bytesInRing, nsDiff);
+
+      if (args.verbose_flag)
+        std::cout << bytesInRing << " in " << nsDiff << " -> " << rate
+                  << "bytes/sec\n";
     }
-    catch (CException& e) {
-        std::cerr << "** ERROR ** " << e.ReasonText() << std::endl;
-        exit(EXIT_FAILURE);
-    }
+    clock_gettime(CLOCK_REALTIME, &tNow);
+    double elapsed = hrDiff(tNow, tStart) / 1.0e9;
+
+    stats.writeSummary(logpath, elapsed);
+  } catch (CException &e) {
+    std::cerr << "** ERROR ** " << e.ReasonText() << std::endl;
+    exit(EXIT_FAILURE);
+  }
 }

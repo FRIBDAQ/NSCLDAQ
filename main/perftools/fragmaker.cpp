@@ -10,7 +10,8 @@
      Authors:
              Ron Fox
              Giordano Cerriza
-             NSCL
+             Aaron Chester
+             FRIB
              Michigan State University
              East Lansing, MI 48824-1321
 */
@@ -25,19 +26,26 @@
  *   The sourceid of all fragments is 0 and the timestamps increase by
  *   a settable value. for each fragment.
  *
- *   Fragment size is adjustable.  We manage a 1 Mbyte block of fragments.
+ *   Fragment size is adjustable.  We manage a data block whose size is set by
+ *   --bufsize (default 1 MiB).
  *
  * @note - it would be wise to get the performance of this program before
  *         hooking it to glom as it might not match that of pipesend.
  * @note - At start time, the data block is initialized with ringitems
- *         that have a fragment header prepended. Subsequenly, after each
+ *         that have a fragment header prepended. Subsequently, after each
  *         write of the data block, we only alter the timestamps in the
  *         fragment headers.
  * @note - The ring items are also very minimal, just  uint32_size and
  *         PHYSICS_EVENT type.
  *
  * Usage:
- *     fragmaker payload-size   tstamp-delta
+ *     fragmaker --payload-size=BYTES --tsdelta=TICKS [--bufsize=BYTES]
+ *        --payload-size - bytes in each ring item, including its 8-byte
+ *                         header (the fragment payload; must be >= 8).
+ *        --tsdelta      - timestamp tick increment between fragments.
+ *        --bufsize      - size in bytes of the fragment data block
+ *                         (default 1 MiB); must hold at least one
+ *                         fragment (payload-size + 20 bytes).
  *
  */
 
@@ -46,29 +54,21 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <vector>
 
 #include <DataFormat.h>
 #include <fragment.h>
 
-namespace EVB = ufmt::EVB;
+#include "fragmaker_cmdline.h"
 
-uint8_t data[1024 * 1024]; // Raw data block.
+namespace EVB = ufmt::EVB;
 
 struct descriptor {
   size_t s_nBytes;          // Used bytes in data block.
   uint64_t s_lastTimestamp; // Prior timestamp.
-  int s_tsdelta;            // Timstamp delta.
+  int s_tsdelta;            // Timestamp delta.
   void *s_pData;            // Pointer to data.
 };
-
-static void usage() {
-  std::cerr << "Usage:\n";
-  std::cerr << "   fragmaker payload-size   tstamp-delta\n";
-  std::cerr << "Where:\n";
-  std::cerr
-      << "  payload-size - number of bytes in each ring item must be >= 8\n";
-  std::cerr << "  tstamp-delta - Tick in timestamp between fragments.\n";
-}
 
 //  initializes the ring items and initial timestamps as well.
 //  desc.s_nBytes  - on entry is the size of the buffer, on exit bytes used.
@@ -142,24 +142,31 @@ static void updateTimestamps(descriptor &desc) {
 
 //
 int main(int argc, char **argv) {
-  argc--;
-  argv++;
-
-  if (argc != 2) {
-    usage();
+  struct gengetopt_args_info args;
+  if (cmdline_parser(argc, argv, &args) != 0) {
     exit(EXIT_FAILURE);
   }
 
-  int payloadSize = atoi(argv[0]);
-  int tsDelta = atoi(argv[1]);
+  int payloadSize = args.payload_size_arg;
+  int tsDelta = args.tsdelta_arg;
 
   if ((payloadSize < 8) || (tsDelta == 0)) {
-    usage();
+    std::cerr << "payload-size must be >= 8 and tsdelta must be non-zero\n";
     exit(EXIT_FAILURE);
   }
 
-  descriptor desc = {sizeof(data), 0, tsDelta, data};
-  ;
+  // The block must hold at least one fragment; a smaller one would build no
+  // fragments and loop forever writing 0 bytes.
+  long fragSize = payloadSize + long(sizeof(EVB::FragmentHeader));
+  if (args.bufsize_arg < fragSize) {
+    std::cerr << "bufsize must hold at least one fragment: payload-size + "
+              << sizeof(EVB::FragmentHeader) << " = " << fragSize
+              << " bytes\n";
+    exit(EXIT_FAILURE);
+  }
+
+  std::vector<uint8_t> data(args.bufsize_arg); // Raw data block.
+  descriptor desc = {data.size(), 0, tsDelta, data.data()};
   initRingItems(desc, payloadSize); // First initialization.
 
   while (1) {

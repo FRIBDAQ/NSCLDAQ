@@ -25,12 +25,12 @@
 #include <string.h>
 
 /**
- * construcgor
+ * constructor
  *     open a connection to the meter server and create the meter.
  *
  * @param host - host on which the server is running
  * @param port - port on which the server is listening for connections.
- * @param name  - name of the meter.
+ * @param meter - name of the meter.
  * @param low -  low limit of displayed values.
  * @param high - high limit of displayed values.
  * @param log  - bool true if log.
@@ -61,7 +61,7 @@ Meter::~Meter()
  * set
  *    set the meter value.
  *
- *  @value - meter value.
+ *  @param value - meter value.
  */
 void
 Meter::set(double value)

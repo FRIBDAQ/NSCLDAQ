@@ -8,107 +8,173 @@
      http://www.gnu.org/licenses/gpl.txt
 
      Authors:
-             Ron Fox
-             Giordano Cerriza
-	     NSCL
-	     Michigan State University
-	     East Lansing, MI 48824-1321
+        Ron Fox
+        Giordano Cerriza
+        Aaron Chester
+        FRIB
+        Michigan State University
+        East Lansing, MI 48824-1321
 */
 
-/** @file:  sockperf.cpp
- *  @brief: Measure socket data transfer performance.
- */
-#include <CSocket.h>
-#include <iostream>
-#include "utils.h"
-#include <time.h>
-#include <stdlib.h>
-#include "MeterApi.h"
-
-
-static uint8_t buffer[100*1024*1024];           // Attempt big  buffer..
-
-/**
- * measures the rate at which data can be transferred over a sock_stream
- * TCP socket.
- *    Usage:
- *      sockperf nbytes my-port meter-host meter-port
+/** @file  sockperf.cpp
+ *  @brief Measure socket data transfer performance.
+ *  @details
+ *  Measures the rate at which data can be transferred over a sock_stream TCP
+ *  socket, over a fixed number of passes.  We listen on a port, accept one
+ *  connection from the sender (e.g. socksend) and time successive blocks.
  *
- *     - nbytes is the number of bytes per transfer measuered.
- *     - my-port is the port on which we accept a connection.
- *     - meter-host meter-port specify where the meter server runs
+ *  Options (see sockperf.ggo / --help):
+ *    --blocksize  bytes measured per transfer pass (default 8MB).
+ *    --port       (required) port on which we accept the sender connection.
+ *    --nsamples   number of passes to run (default 1000); bounds the test.
+ *    --bufsize    largest single read() request in bytes (default 8MB).
+ *    --meter-host meter-server host; omit to disable the meter GUI (log only).
+ *    --meter-port meter-server port (default 2000).
+ *    --logfile    file the run summary is appended to.
+ *    --verbose    print each pass's measurement to stderr (off by default).
+ *    --rcvbuf     set the socket receive buffer (SO_RCVBUF) in bytes.
+ *
+ *  The --blocksize (8MB) default is tuned for a steady-state throughput test:
+ *  the block is large enough that the fixed per-pass overhead (two clock reads
+ *  and a division) is negligible. --bufsize caps each read() request and sizes
+ *  the read buffer (allocated as the smaller of bufsize and blocksize). Unlike
+ *  a pipe (capped at its ~64KiB capacity), a socket read can return up to the
+ *  full request, so a larger --bufsize up to blocksize means fewer, larger
+ *  reads; beyond blocksize it is inert.  The actual per-read chunk is finally
+ *  bounded by the socket receive buffer (SO_RCVBUF, which TCP autotunes up to
+ *  net.ipv4.tcp_rmem's max -- commonly ~6MB); the 8MB blocksize/bufsize
+ *  defaults sit just above that so the request is never the limiter.  Use
+ *  --rcvbuf to raise SO_RCVBUF (set on the listening socket before accept, so
+ *  the accepted connection inherits it) when you want reads larger than the
+ *  stock kernel ceiling.  Setting it disables TCP receive autotuning and is
+ *  capped at net.core.rmem_max (typically far below the autotune ceiling), so
+ *  raise that sysctl first or it will usually be slower than the default.  Lower
+ *  --bufsize to force small reads and measure syscall-bound behavior.
+ *  --verbose is off by default so the per-pass line does not add terminal I/O
+ *  between passes.  If the sender closes the connection before --nsamples
+ *  passes complete, sockperf stops and summarizes what it collected.
+ *
+ *  Typical use (defaults give a steady-state test); start this, then the
+ *  sender:
+ *     sockperf --port=9000 --logfile=run.log
+ *     socksend --host=<sockperf-host> --port=9000
  */
 
-static void usage()
-{
-    std::cerr << "Usage:\n";
-    std::cerr << "   sockperf nbytes my-port meter-host meter-port\n";
-    std::cerr << "Where\n";
-    std::cerr << "  nybtes - is the size of the block being timed.\n";
-    std::cerr << "  my-port - is the port number on which we listen for a connection\n";
-    std::cerr << "  meter-host, meter-port are the connection params to a meter server\n";
+#include <iostream>
+#include <memory>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string>
+#include <sys/socket.h>
+#include <time.h>
+#include <vector>
+
+#include <CSocket.h>
+#include <CTCPConnectionLost.h>
+#include <Exception.h>
+
+#include "MeterApi.h"
+#include "StatsLog.h"
+#include "sockperf_cmdline.h"
+#include "utils.h"
+
+// Time one pass of 'nbytes' bytes read from the socket, in chunks of at most
+// 'bufsize'.  A socket read can return up to the requested size (unlike a pipe,
+// which is capped at its ~64KiB capacity), so a larger bufsize means fewer,
+// larger reads -- up to blocksize, beyond which it is inert.
+static double timeBlock(CSocket *peer, long nbytes, uint8_t *buf, long bufsize,
+                        bool verbose, uint64_t &outBytes, uint64_t &outNs) {
+  long bytesRead = 0;
+
+  timespec start, stop;
+  clock_gettime(CLOCK_REALTIME, &start);
+  while (bytesRead < nbytes) {
+    long want = nbytes - bytesRead;
+    if (want > bufsize)
+      want = bufsize; // never read past the buffer or past blocksize.
+    bytesRead += peer->Read(buf, want);
+  }
+  clock_gettime(CLOCK_REALTIME, &stop);
+  uint64_t ns = hrDiff(stop, start);
+  double rate = double(bytesRead) / ns * 1.0e9;
+
+  if (verbose)
+    std::cerr << bytesRead << " bytes read in " << ns << "ns for: " << rate
+              << " Bytes/sec\n";
+
+  outBytes = bytesRead;
+  outNs = ns;
+
+  return rate;
 }
 
 //
-// Time block - times the time required to read nbytes of data.
-//   Reads are done in min of nbytes or 100*1024*1024 byte blocks
-//   but we care about the actual number of bytes read.
+int main(int argc, char **argv) {
+  struct gengetopt_args_info args;
+  if (cmdline_parser(argc, argv, &args) != 0)
+    exit(EXIT_FAILURE);
 
+  // Each read requests at most --bufsize bytes; a pass never needs more than
+  // --blocksize, so the buffer only has to be as large as the smaller of the
+  // two (avoids over-allocating when bufsize > blocksize).
+  long bufbytes = args.bufsize_arg < args.blocksize_arg ? args.bufsize_arg
+                                                        : args.blocksize_arg;
+  std::vector<uint8_t> buffer(bufbytes);
+  std::string myport = std::to_string(args.port_arg);
+  std::string logpath = args.logfile_given ? args.logfile_arg : "";
 
-static double timeBlock(CSocket* peer, int nbytes)
-{
-    int bytesRead = 0;
-    int blocksize = sizeof(buffer) < nbytes ? nbytes : sizeof(buffer);
-    
-    timespec start, stop;
-    
-    clock_gettime(CLOCK_REALTIME, &start);
-    while(bytesRead < nbytes) {
-        bytesRead += peer->Read(buffer, blocksize);
-    }
-    clock_gettime(CLOCK_REALTIME, &stop);
-    
-    uint64_t ns = hrDiff(stop, start);
-    
-    double rate = double(bytesRead)/ns * 1.0e9;
-    
-    std::cerr << bytesRead << " bytes read in " << ns << "ns for: "
-        << rate << " Bytes/sec\n";
-    return rate;
-}
+  std::unique_ptr<Meter> pMeter;
+  CSocket *peer;
+  try {
+    if (args.meter_host_given)
+      pMeter.reset(new Meter(args.meter_host_arg, args.meter_port_arg, "socket",
+                             1.0, 1.0e10, true));
 
-//
-int main(int argc, char** argv)
-{
-    argc--; argv++;
-    if (argc != 4) {
-        usage();
-        exit(EXIT_FAILURE);
+    std::string who;
+    CSocket listener;
+    // Allow rebinding the port while a previous run's connection is still in
+    // TIME_WAIT (back-to-back runs on the same port):
+    int one = 1;
+    setsockopt(listener.getSocketFd(), SOL_SOCKET, SO_REUSEADDR, &one,
+               sizeof(one));
+    listener.Bind(myport);
+    if (args.rcvbuf_given)
+      // Set SO_RCVBUF before Listen so the accepted socket inherits it (and TCP
+      // window scaling is negotiated for the larger buffer at connect time).
+      listener.setRcvBufSize(args.rcvbuf_arg);
+    listener.Listen();
+    peer = listener.Accept(who);
+    std::cerr << "Connection from " << who << std::endl;
+  } catch (CException &e) {
+    std::cerr << "sockperf: ** ERROR ** " << e.ReasonText() << std::endl;
+    exit(EXIT_FAILURE);
+  }
+
+  StatsLog stats("sockperf");
+  timespec tStart, tNow;
+  clock_gettime(CLOCK_REALTIME, &tStart);
+  try {
+    for (long i = 0; i < args.nsamples_arg; ++i) {
+      uint64_t bytes, ns;
+      double rate = timeBlock(peer, args.blocksize_arg, buffer.data(), bufbytes,
+                              args.verbose_flag, bytes, ns);
+      if (pMeter)
+        pMeter->set(rate);
+      stats.add(bytes, ns);
     }
-    
-    int nbytes = atoi(argv[0]);
-    if (nbytes <=0) {
-        usage();
-        exit(EXIT_FAILURE);
-    }
-    
-    std::string myport    = argv[1];
-    
-    
-    Meter m(argv[2], atoi(argv[3]), "socket", 1.0, 1.0e10, true);
-    
-    CSocket* peer;
-    {
-        std::string who;
-        CSocket listener;
-        listener.Bind(myport);
-        listener.Listen();
-        peer = listener.Accept(who);
-        std::cerr << "Connection from " << who << std::endl;
-    }
-    
-    while(1) {
-        m.set(timeBlock(peer, nbytes));
-    }
-    
+  } catch (CTCPConnectionLost &) {
+    // Sender closed the connection before nsamples passes completed; stop and
+    // summarize what we collected (same graceful-EOF policy as pipeperf).
+    std::cerr << "sockperf: sender closed the connection after "
+              << stats.samples() << " sample(s); stopping early.\n";
+  } catch (CException &e) {
+    std::cerr << "sockperf: ** ERROR ** " << e.ReasonText() << std::endl;
+    exit(EXIT_FAILURE);
+  }
+  clock_gettime(CLOCK_REALTIME, &tNow);
+  double elapsed = hrDiff(tNow, tStart) / 1.0e9;
+
+  stats.writeSummary(logpath, elapsed);
+
+  return 0;
 }
