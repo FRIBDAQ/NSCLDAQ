@@ -2116,8 +2116,743 @@ mw.setStatusMessage(f'Initialized from {__file__}')
         <section>
             <title>Writing and adding event source types</title>
             <para>
-                TEXT
+                The <command>pyReadoutGui</command> comes with a set of data source types.  A data source is something
+                that is started when the start button is clicked and has metdhods called as a result of state transitions.
+                A data source implementation consists of three classes:
             </para>
+            <itemizedlist>
+                <listitem>
+                    <para>
+                        The source class itself.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        A configuration GUI class
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        A configuration display class.
+                    </para>
+                </listitem>
+            </itemizedlist>
+            <para>
+                When these are passed to the <classname>DataSourceRegistry</classname>, the data source type is added
+                to the set of data source types that are available to be configured.
+            </para>
+            <section>
+            <title>The data source class</title>
+                <para>
+                    Let's start by looking at the data source base class. Note that the actual source code has
+                    extensive docstrings so you can use the <function>help</function> to get information about it.
+                    Those docstrings have been stripped out of this example and replaced with more complete
+                    descriptions of each method.
+                    It is defined in the <literal>nscldaq.readoutgui.DataSource</literal> module.
+                </para>
+                <example>
+                    <title>The <classname>DataSource</classname> abstract base class.
+                    <programlisting>
+class DataSource(QObject, metaclass=QObjectABCMeta):                <co id="dsbase.class"/>
+    
+    def __init__(self, parameters : dict[str, object], **kwargs):   <co id="dsbase.constructor"/>  
+        <firstterm># Implementation omitted for brevity</firstterm>
+    
+    @classmethod
+    @abstractmethod
+    def parameters(cls) -&gt; dict[str, type]:                   <co id="dsbase.parameters"/>
+        ...
+
+    def configure(self, name : str, value: object) -&gt; None:    <co id="dsbase.configure"/>
+        <firstterm># Implementation omitted for brevity</firstterm>
+
+    def cget(self, name: str) -&gt; object:                         <co id='dsbase.cget' />
+        <firstterm># Implementation omitted for brevity</firstterm>
+
+    def getConfig(self) -&gt; dict[str, object]:                    <co id="dsbase.getconfig"/>
+         <firstterm># Implementation omitted for brevity</firstterm>
+    
+    def sourceType(self) -&gt; str:                                <co id="dsbase.sourcetype"/>
+        <firstterm># Implementation omitted for brevity</firstterm>
+        
+    
+    # Not pure virtual but often overridden:
+    
+    def capabilities(self) -&gt; dict[str, bool]:                   <co id="dsbase.caps"/>
+        <firstterm># Implementation omitted for brevity</firstterm>
+
+    def pause(self) -&gt; None:                                     <co id="dsbase.pause"/>
+        <firstterm># Implementation omitted for brevity</firstterm>
+    
+    def resume(self) -&gt; None:                                    <co id="dsbase.resume"/>
+        <firstterm># Implementation omitted for brevity</firstterm>
+    
+    def init(self) -&gt; None:                                      <co id="dsbase.init"/>
+        <firstterm># Implementation omitted for brevity</firstterm>
+            
+    
+    @abstractmethod   
+    def start(self) -&gt; None:                                     <co id="dsbase.start"/>
+        ...
+    
+    @abstractmethod
+    def check(self) -&gt; bool:                                     <co id="dsbase.check"/>
+        ...
+
+    @abstractmethod        
+    def stop(self) -&gt; None:                                      <co id="dsbase.stop"/>
+        ...
+    
+    @abstractmethod        
+    def begin(self, run : int, title : str) -&gt; None:                <co id="dsbase.begin"/>
+        ...
+
+    @abstractmethod
+    def end(self) -&gt; None:                                       <co xml:id="dsbase.end"/>
+        ...
+
+
+                    </programlisting>
+                </example>
+                <para>
+                    The numbers in the explanaitions below refer to the callout numbers in the
+                    source file.
+                </para>
+                <calloutlist>
+                    <callout arearefs="dsbase.class">
+                        <para>
+                            The base class is <classname>DataSource</classname> the derivation has some 
+                            funny base class that you can ignore. Just derive your data source from
+                            the <classname>DataSource</classname>.  The weird <literal>metaclass=QObjectABCMeta</literal>
+                            is something that turns out to be needed when deriving an abstract class from a
+                            <classname>QObject</classname>.
+                        </para>
+                        <para>
+                            The <classname>DataSource</classname> is derived from <classname>QObject</classname>
+                            in case you need your data source class to emit Qt signals.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.constructor">
+                        <para>
+                            A few words about the base class constructor's parameterization.
+                            <parameter>parameters</parameter> is a dict keyed by strings whose values are
+                            arbitrary things.  This captures the configuration of the data class.  The
+                            configuration will usually (not always) have keys like
+                            <literal>host</literal> the host in which the data source program runs.
+                            <literal>ring</literal> the ringbuffer into which the data source will put data.
+                            The configuration dict should have everything else that a data source instance needs
+                            to distinguish itsel from any other instance of its class.
+                        </para>
+                        <para>
+                            If you want the object to have a Qt parent, then add a parameter 
+                            <parameter>parent=someobject</parameter> to the constructor parameter list.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.parameters">
+                        <para>
+                            This  abstract class function (static) should, in a concrete class, return a dict
+                            that defines the keys and data types that are available to the configuration dict.
+                            It can be used to type-check the configuration.  For example,
+                            <literal>e.g. {'sourceid' : int, 'host': str}</literal>
+                            says there is a parameter named <literal>sourceid</literal> whose
+                            value is an integer and a parameter named <literal>host</literal> whose parameter is 
+                            a string.  The <methodname>configure</methodname> method will use this to 
+                            type check the value of a configuration item being set.  Your constructor should also
+                            validate the configuration.
+                        </para>
+                        <para>
+                            The parameter to the method is the class object itself.  This allows you to
+                            invoke other class or static methods.  The elipsis (<literal>...</literal>) for
+                            the implementation is like pass, however the <literal>@abstractmethod</literal>
+                            decoration means that you must implement this method or Python will complain with a
+                            <classname>TypeError</classname> when your data source is instantiated.
+                        </para>
+                        <para>
+                            Note also that the configuration methods in this base class allow the data source subystem
+                            to save and restore data source configurations.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.configure">
+                        <para>
+                            Allows the caller to change one configuration parameter.  <parameter>name</parameter> is
+                            the name of the configuration item to modify, <parameter>value</parameter> is the
+                            value of the parameter.  This will raise an <classname>KeyError</classname> If the
+                            name of the configuration item is not in the keys of the dict returned by
+                            <methodname>parameters</methodname>.  It will raise <classname>TypeError</classname>
+                            if the <parameter>value</parameter> is not of the prpoer type.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.cget">
+                        <para>
+                            Returns the value of the configuration item <parameter>name</parameter>
+                            If that configuration item is not set an <classname>KeyError</classname> is raised.
+                            Note that if your configuration includes optional items, you either must be prepared
+                            for this exception or use <methodname>getConfig</methodname> and the
+                            <methodname>get</methodname> on the resulting dict.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.getconfig">
+                        <para>
+                            Returns the entire configuration dict.   If you have reference it extensively,
+                            this is probably the best way to do it.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.sourcetype">
+                        <para>
+                            Returns the type  of the source.  If you don't override this in your concrete class,
+                            this will be the name of your class.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.caps">
+                        <para>
+                            Returns a dict that provides the capabilities of the data source. This is a dict that
+                            has text keys and bool value.   Note that at present, these keys are:
+                        </para>
+                        <variablelist>
+                            <varlistentry>
+                                    <term><literal>canPause</literal></term>
+                                    <listitem>
+                                        <para>
+                                            True if data source is capable of pausing a run.  If a data source
+                                             is used that has this configuration item <literal>False</literal>
+                                             then the <guibutton>Pause</guibutton> won't appear for an active run.
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                            <varlistentry>
+                                    <term><literal>runsHaveTitles</literal></term>
+                                    <listitem>
+                                        <para>
+                                            At present this has no effect.  It is intended to indicate a run
+                                            may not have a title, if <literal>False</literal>.  In the future,
+                                            this migh disable the title line entry if <literal>False</literal>
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                            <varlistentry>
+                                    <term><literal>runsHaveNumber</literal></term>
+                                    <listitem>
+                                        <para>
+                                            At present, this has no effect.  In the future, this might 
+                                            be used to disable the run number spinbox if <literal>False</literal>.
+
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                        </variablelist>
+                        <para>
+                            If you do not implement this method, it will return:
+                            <literal>{ 'canPause' : True, 'runsHaveTitles' : True, 'runsHaveNumbers' : True}</literal>
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.pause">
+                        <para>
+                            Called by the system to pause the run in the data source.  This is not an abstract method and,
+                            therefore, need not be implemented. However, if not implemented, the pause operation does
+                            nothing.  For real, pausable data sources this is probably not what you want.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.resume">
+                        <para>
+                            Called by the system to resume a run in the data source.  This is not an abstract method and,
+                            therefore, need not be implemented. If, however, it is not implemented, the pause
+                            operation does nothing.  For real, pausable data sources, this is probably not
+                            what you want.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.init">
+                        <para>
+                            This is called after the data source is successfully started.   It allows any
+                            initialization needed to be done.  By default, method does nothing, unless you override it.
+                        </para>
+                    </callout>
+                </calloutlist>
+                <para>
+                    The remainder of the methods we  will describe are decorated as <literal>@abstractmethod</literal>.
+                    If a class has methods so decorated, instantiating a derived class that has on or more of those
+                    methods unimplemented results in Python raising a <classname>TypeError</classname>.  Therefore,
+                    your concrete data source class must implement <emphasis>all</emphasis> of the methods below.
+                </para>
+                <calloutlist>
+                    <callout arearefs="dsbase.start">
+                        <para>
+                            Called when the system transitions from <literal>Not Ready</literal> to <literal>Starting</literal>.
+                            Most data sources have persistent processes associated with them.  This method is where those
+                            processes should be started.  A useful class for this (see the reference material) is
+                            <classname>SSHProcess</classname> which runs a process on an SSH pipe, reconstructing the
+                            container environment on the other end of the pipe before running the selected command.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.start">
+                        <para>
+                            Many data sources are implemented as external programs that run in some host.
+                            THis method is called periodically after <methodname>start</methodname>. If the
+                            data source is healthy it should return <literal>True</literal> if not
+                            <literal>False</literal> If any data source's <methodmame>check</methodname> returns
+                            <literal>False</literal>, the system will transition to <literal>Not Ready</literal>.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.stop">
+                        <para>
+                            This method is called when the data source must be stopped.  It should only do something
+                            if the data source is running in the first place.  This is because, when the system is
+                            transitioning to <literal>Not Ready</literal>, <methodname>stop</methodname> is called
+                            for <emphasis>all</emphasis> data sources, even the one that forced that transition.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.begin">
+                        <para>
+                            This method is called to start a data taking run in the source.  The <parameter>run</parameter>
+                            is the desired run number and <parameter>title</parameter> Is the desired run title.  These
+                            can be ignored if your data source is not capable of accepting them.
+                        </para>
+                    </callout>
+                    <callout arearefs="dsbase.begin">
+                        <para>
+                            Called to end data taking in the source.  This shoulid end the run permanently.
+                        </para>
+                    </callout>
+                </calloutlist>
+                <para>
+                    Now that we know what a data source looks like, let's implement a silly one.  Our data source
+                    will use $DAQBIN/stdintoring to copy an event file to a ring buffer.  For simplicity,
+                    all of this will run in the same host as the <command>pyReadoutGui</command> as an 
+                    excercise for the reader, make this data source capable of running remotely via the
+                    <classname>SSHProcess</classname> class.
+                </para>
+                <para>
+                    The file data source will make use of <command>$DAQBIN/stdintoring</command>.  When
+                    that exits (when all data are read), we will also end the run. Furthermore, we'll create
+                    and output tab and relay all output/error from the process to that tab.
+                </para>
+                <example>
+                    <title>A file data source for <command>pyReadoutGui</command></title>
+                    <programlisting>
+
+
+from nscldaq.readoutgui.DataSource import DataSource
+from nscldaq.readoutgui.DataSourceRegistry import DataSourceRegistry
+from nscldaq.readoutgui.ReadoutGuiView import mainWindow                   <co id="fileds.imports"/>
+from nscldaq.readoutgui.StateMachine import ReadoutStateMachine
+from PyQt6.QtCore import QProcess
+from PyQt6.QtWidgets import (
+    QFileDialog,
+    QGridLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QWidget,
+)
+
+class FileDataSource(DataSource):                                         <co id="fileds.class"/>
+    def __init__(self, parameters :dict[str, object], **kwargs):          <co id="fileds.init"/>
+        super().__init__(parameters = parameters, **kwargs)
+        self._validate_configuration()                                     
+        
+        self._subprocess : QProcess | None = None
+        
+        
+    @classmethod
+    def parameters(cls) -&gt; dict[str, type]:                            <co id="fileds.parameters"/>
+        return {
+            'path' : str,
+            'ring' : str
+        }
+        
+    def capabilities(self) -&gt; dict[str, bool]:                       <co id="fileds.capabilities"/>
+        return {'canPause': False, 'runsHaveTitles' : False, 'runsHaveNumbers' : False}
+    
+    def start(self) -&gt; None:                                         <co id="fileds.start"/>
+        self._subprocess = QProcess(self)
+        self._subprocess.setArguments(self._computeArguments())
+        self._subprocess.setProgram('/bin/bash')
+        self._subprocess.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        
+        self._outputWindow = mainWindow().centralWidget().Outputs().addOutput('File')
+        
+    def check(self) -&gt; bool:                                         <co id="fileds.check"/>
+        return self._subprocess is not None
+
+    def stop(self) -&gt; None:                                          <co id="fileds.stop"/>
+        if self._subprocess:
+            self._subprocess.kill()
+            self._subprocess.waitForFinished()
+            self._subprocess = None
+    
+    
+    def begin(self, _run : int, _title : str) -&gt; None:               <co id="fileds.begin"/>
+        
+        if self._subprocess:
+            self._subprocess.readyReadStandardError.connect(self._relayOutput)
+            self._subprocess.readyReadStandardOutput.connect(self._relayOutput)
+            self._subprocess.finished.connect(self._endRun)
+            self._subprocess.start()
+            #self._subprocess.waitForStarted()
+        else:
+            raise RuntimeError('FileDataSource: begin called when not started.')
+    
+    def end(self) -&gt; None:                                       <co id="fileds.end"/>
+        if self._subprocess:
+            self._subprocess.kill()
+    
+    
+    def _computeArguments(self) -&gt; list[str]:                    <co id="fileds.args"/>
+        bashargs = [f'$DAQBIN/stdintoring', f'<{self.cget("path")}', self.cget("ring")]
+        basharg  = ' '.join(bashargs)
+        result = ['-c', basharg] 
+        return result
+    
+    def _relayOutput(self) -&gt; None:                             <co id="fileds.relayout"/>
+        lineText = self._subprocess.readLine().data().decode('utf8')
+        self._outputWindow.append(lineText)
+    
+    def _endRun(self, status : int, how : QProcess.ExitStatus) -&gt; None:  <co id="fileds.endrun"/>
+        sm = ReadoutStateMachine.instance()
+
+        if 'Halted' in sm.listTransitions():
+            sm.transition('Halted')
+        
+
+                    </programlisting>
+                </example>
+                <para>
+                    Let's look at this example in detail.
+                </para>
+                <calloutlist>
+                    <callout arearefs="fileds.imports">
+                        <para>
+                            As usual there are a mess of imports we need. Some of the Qt imports will be
+                            needed when we create our configuration prompter and our configuration displayer.
+                            The only new import from what we've seen so far are the
+                            <literal>DataSource</literal> which supplies the base class for our data source
+                            and <literal>DataSourceRegistry</literal> which we'll use later on to make our
+                            data source known to <command>pyReadoutGUi</command>
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.class">
+                        <para>
+                            All data sources must derive from <classname>DataSource</classname> which 
+                            we imported from <literal>nscldaq.readoutgui.DataSource</literal>.  This is an
+                            abstract base class and doing this ensures we get an error if we instantiate
+                            a class that is missing some of the abstrat methods defined in 
+                            <classname>DataSource</classname>
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.init">
+                        <para>
+                            The <methodname>__init__</methodname> method initializes the 
+                            base class.  The <methodname>_validate_configuratioN</methodname> protected
+                            method is a method that validates the configuration passsed in against the
+                            configration parameters and types returned by the <methodname>parameters</methodname>
+                            method.
+                        </para>
+                        <para>
+                            When our data source is started, the <varname>_subprocess</varname> private
+                            variable will hold the <classname>QProcess</classname> that will be created
+                            to run the <command>stdintoring</command> subprocess.
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.parameters">
+                        <para>
+                            As described, <methodname>parameters</methodname> must be implemented
+                            and must return a dict whose keys are the configuration parameter names
+                            and whose values are the types for those parameters.  Our data source
+                            has two configuratio parameters, <literal>path</literal> which will be the
+                            path to an event file that will be poked into the ringbuffer specified
+                            by the <literal>ring</literal> parameter. Both configuration parameters are
+                            <literal>str</literal> types.
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.capabilities">
+                        <para>
+                            The <methodname>capabilities</methodname> indicates that our
+                            data source cannot be paused and does not have titles or run numbers,
+                            as these are baked in to the event file.
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.start">
+                        <para>
+                            When the data source is started, it creatres a <classname>QProcess</classname>
+                            The command run in the process is <literal>/bin/bash</literal> since that gets us
+                            environment substitutions.  The private method
+                            <methodame>_computeArguments</methodname> computes the parameters passed in to 
+                            <command>bash</command>. We dont't need to distinguish between output to stdout
+                            and stderr, so we ask <classname>QProcess</classname> to merge those into a single
+                            <classname>QIODevice</classname>
+                        </para>
+                        <para>
+                            Finally, we get a handle to a tab in the output window labeled 
+                            <literal>File</literal> in to which we'll relay output/error from the procdess.
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.check">
+                        <para>
+                            The data sourcde is considered alive as long as it has a process object.
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.stop">
+                        <para>
+                            To stop the data source, if it has a process that process  is killed.
+                            We wait for the process to exit and then once more set the instance variable
+                            holding it to <literal>None</literal>
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.begin">
+                        <para>
+                            In beginning a run, we ignore the run number and title parameters.
+                            We also require that the process has been created (the data source is started),
+                            raising a run time error exception if that's not the case.
+                        </para>
+                        <para>
+                            Beginning a run involved connecting the output and error readable signals to
+                            our <methodname>_relayOutput</methodname> method, and process exit to 
+                            <methodname>_endRun</methodname>.  We start the process and wait for it to be
+                            started as that's asynchronous.
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.begin">
+                        <para>
+                            Ending the run is just killing the <command>stdintoring</command> this will
+                            eventually signal that the procss exited, causing <methodname>_endRun</methodname>
+                            to be called.  We'll talk about that once we work our way down there.
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.args">
+                        <para>
+                            This method computes the arguments to hand to bash.  There are really
+                            two arguments in the end.  One argument is the <option>-c</option> option which
+                            tells bash to execute the next argument.  The second is constructed by joining
+                            the <command>$DAQBIN/stdintoring</command> its input redirection to our file 
+                            (input redirection is another thing we get from bash though we could certainly
+                            use <methodname>QProcess.setStandarddInputFile</methodname> to set it), and the ringbuffer
+                            parameter.
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.relayout">
+                        <para>
+                            This is a private slot that's called when the stdout/stderr merged channel is readable.
+                            The only trick thing about this is that when we read a line from the process,
+                            it comes back as a <classname>QByteArray</classname> which has to be converted to a 
+                            string before handing it to the output window's <methodname>append</methodname>.
+                            <classname>QByteArray</classname>'s <methodname>data</metdhodname> method returns a
+                            Python byte array which can be decoded into a string.
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.endrun">
+                        <para>
+                            This is the private slot that's called when the process signals it has exited.
+                            In our case, we assume this is becauase end of file was encountered.
+                            We get the readout state machine instance and, if the
+                            <literal>Halted</literal> state is in the list of valid next states,
+                            we transition the state machine to it.  Since the user interface is hooked into the statemachine
+                            signals, it will update the buttons appropriately.
+                        </para>
+                    </callout>
+                </calloutlist>
+            </section>
+            <section>
+                <title>The data source configuration prompter.</title>
+                <para>
+                    In order to add data sources of the <classname>FileDataSource</classname> type from
+                    the readout gui, we must provide a class that allows us to configure it (preferrably a GUI).
+                    The constructor (<methodname>__init__</methodname>) of this class must also support
+                    being loaded from an existing data source, so that data the
+                    <guimenu>Data Source</gumenu>&rarr;<guimenuitem>Edit...</guimenuitem> menu command as well as
+                    <guimenu>Data Source</gumenu>&rarr;<guimenuitem>Add...</guimenuitem> menu command can
+                    operate.
+                </para>
+                <para>
+                    Oure class to graphicall configure  our data source is:
+                </para>
+                <example>
+                    <title>Configurating the <classname>FileDataSource</classname>
+                    <programlisting>
+class Configure(QWidget):
+    def __init__(self, source : FileDataSource | None = None, parent : QWidget | None = None): <co id="filedsconfig.init"/>
+        super().__init__(parent)
+        layout = QGridLayout()
+        self.setLayout(layout)
+
+        layout.addWidget(QLabel('File:', self), 0,0)
+        self._file     = QLineEdit(self)
+        layout.addWidget(self._file, 0,1)
+        self._browse   = QPushButton('Browse...', self)
+        layout.addWidget(self._browse, 0,2)
+        self._browse.clicked.connect(self._browseFile)
+        
+        layout.addWidget(QLabel('Ring:', self), 1,0)
+        self._ring = QLineEdit(self)
+        layout.addWidget(self._ring, 1,1)
+        
+        
+        if source:
+            config = source.getConfig()
+            self._file.setText(config['path'])
+            self._ring.setText(config['ring'])
+        
+        
+    def makeSource(self) -&gt; FileDataSource | str:            <co id="fileds.makesrc"/>
+        config = {
+            'path' : self._file.text(),
+            'ring' : self._ring.text()
+        }
+        for name, value in config.items():
+            if not value.strip():
+                return f'Configuration {name} is missing but is required'
+        
+        return FileDataSource(parameters = config)
+
+    def _browseFile(self) -&gt; None:                         <co id="fileds.browse"/>
+        path, _ = QFileDialog.getOpenFileName(
+            self, 'Choose Event File', '.', 'Event Files (*.evt);;All Files (*)')
+        if path.strip():
+            self._file.setText(path)                    
+                    </programlisting>
+                </example>
+                <para>
+                    One important point is that our configuraiton class must have
+                    a method called <methodname>makeSource</methodname> that actually
+                    creates the source or returns an error messasge if that's not possible.
+                </para>
+                <para>
+                    An instance of your configuration class will be wrapped in a dialog.
+                </para>
+                <calloutlist>
+                    <callout arearefs="filedsconfig.init">
+                        <para>
+                            The <methodname>__init__</methodname> constructor creates the
+                            widget in a grid layout.  The top row of the grid has a labelled
+                            <classname>QLineEdit</classname> for the path to the file to read.
+                            This line also has a <classname>QPushButton</classname> that allows
+                            the user to graphically browse for the event file.
+                        </para>
+                        <para>
+                            The second row is just a labeled <classname>QLineEdit</classname> for the
+                            ring buffer name.
+                        </para>
+                        <para>
+                            Finally, if a non <literal>None</literal> <parameter>source</parameter> is
+                            suppled, its configuration is used to load the two <classname>QLineEdit</classname>
+                            widgets.
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.makesrc">
+                        <para>
+                            The <methodname>makeSource</method> validates the configuration. If the
+                            configuration is invalid, this method must return a string, which will be displayed
+                            to the user in a message box.  If the configuration is valid (in our case, just both the path
+                            and ring are set), the resulting configuration is used to generate and return
+                            a <classname>FileDataSource</classname> which the framworks adds to the end of
+                            the list of data sources <command>pyReadoutGui</command> is managing</command>
+                        </para>
+                    </callout>
+                    <callout arearefs="fileds.browse">
+                        <para>
+                            The <methodname>_browseFile</methodname> methodi is a private slot that we conneted to the
+                            browse buttons <literal>clicked</literal> signal.  We use a <classname>QFileDialog</classname>
+                            to propmt for the event file.  If it is supplied, we poke it into the file line edit.
+                        </para>
+                    </callout>
+                </calloutlist>
+            </section>
+            <section>
+                <title>The data source configuration displayer</title>
+                <para>
+                    The <command>pyReadoutGui</command> can also display the complete configuration of any data source.
+                    To do this is needs you to display a widget that will be wrapped in a dialog to do this.  Note as well,
+                    that the lists of data sources will display <literal>host</literal> and <literal>ring</literal> configuration
+                    parameters for data sources, if those exist.
+                </para>
+                <example>
+                    <title>Configuration displayer for the <classname>FileDataSource</classname></title>
+                    <programlisting>
+class ConfigDisplay(QWidget):
+    def __init__(self, source : FileDataSource, parent : QWidget | None = None):
+        super().__init__(parent)
+        
+        config = source.getConfig()
+        
+        layout = QGridLayout()
+        self.setLayout(layout)
+        
+        layout.addWidget(QLabel('File:', self), 0,0)
+        layout.addWidget(QLabel(config['path'], self), 0,1)
+        
+        layout.addWidget(QLabel('Ring', self), 1,0)
+        layout.addWidget(QLabel(config['ring'], self), 1,1)
+        
+                    </programlisting>
+                </example>
+                <para>
+                    This is relatively simple.  The source is passed in as the first parameter
+                    to <methodname>__init__</methoname>.  We just use a bunch of <classname>QLabel</classname>
+                    widgets to display the configuration.
+                </para>
+            </section>
+            <section>
+                <title>Registering the data source type.</title>
+                <para>
+                    Now that we have a data source, a data source configuration widget and a 
+                    data source configuration displayer, we can make <command>pyReadoutGui</command>
+                    aware of this new data source type.
+                </para>
+                <example>
+                    <title>Registering the <classname>FileDataSource</classname>.
+                     <programlisting>
+DataSourceRegistry.instance().add('File', FileDataSource, ConfigDisplay, Configure)
+                     </programlisting>
+                </example>
+                <para>
+                    This code is at the global  leverl of the implemtation.  Normally what you'll do is 
+                    create a module with all of the bits and pieces in this section, including the registration.
+                    That module would then be imported into your <filename>readoutguiinit.py</filename> file.
+                </para>
+                <para>
+                    The line in the example gets the instance of the <classname>DataSourceRegistry</classname>
+                    which, which maintains the knoweldge of the data source types (not data source instances).
+                    The parameters to its <methodname>add</method> are:
+                </para>
+                <itemizedlist>
+                    <listitem>
+                        <para>
+                            A text string that will be used to choose/identify this data source type in the
+                            <guimenu>Data Source</guimenu> menu commnds.  
+                        </para>
+                    </listitem>
+                    <listitem>
+                        <para>
+                            The data source class. Note this is the class object and not an instance.
+                        </para>
+                    </listitem>
+                    <listitem>
+                        <para>
+                            The configuration display class (again a class not an instance).
+                        </para>
+                    </listitem>
+                    <listitem>
+                        <para>
+                            The configuration prompter class.
+                        </para>
+                    </listitem>
+                </itemizedlist>
+                <para>
+                    Note that the use of configuration dicts allows the data source instances and their configurations
+                    to be automatically saved in the configuration file <filename>readoutguiconfig.py</filename>.
+                    For example my test config file contains lines like:
+                </para>
+                <informalexample>
+                    <programlisting>
+#  configuration from  DataSourceConfig
+dataSources = [{'name': 'Delay:412680d53d99462b95ebede15d692e0a', 'config': {'delay': 1000, 'enddelay': 1000}}, 
+{'name': 'File:021624444bd1466097618fa9fcaa13d3', 'config': {'path': '/home/ron/run-0002-00.evt', 'ring': 'ron'}}]
+                    </programlinsting>
+                </informalexample>
+                <para>
+                    The names of data sources are dervice from the data source type (as registered) a colon, and a UUID.  You can see that the
+                    second data source is a <literal>File</literal> data source.  The second element of each dict in the
+                    data source is the configurtion returned from that dict.
+                </para>
+            </section>
         </section>
     </section>
     <section>
