@@ -2151,7 +2151,7 @@ mw.setStatusMessage(f'Initialized from {__file__}')
                     It is defined in the <literal>nscldaq.readoutgui.DataSource</literal> module.
                 </para>
                 <example>
-                    <title>The <classname>DataSource</classname> abstract base class.
+                    <title>The <classname>DataSource</classname> abstract base class.</title>
                     <programlisting>
 class DataSource(QObject, metaclass=QObjectABCMeta):                <co id="dsbase.class"/>
     
@@ -2208,7 +2208,7 @@ class DataSource(QObject, metaclass=QObjectABCMeta):                <co id="dsba
         ...
 
     @abstractmethod
-    def end(self) -&gt; None:                                       <co xml:id="dsbase.end"/>
+    def end(self) -&gt; None:                                       <co id="dsbase.end"/>
         ...
 
 
@@ -2388,7 +2388,7 @@ class DataSource(QObject, metaclass=QObjectABCMeta):                <co id="dsba
                             Many data sources are implemented as external programs that run in some host.
                             THis method is called periodically after <methodname>start</methodname>. If the
                             data source is healthy it should return <literal>True</literal> if not
-                            <literal>False</literal> If any data source's <methodmame>check</methodname> returns
+                            <literal>False</literal> If any data source's <methodname>check</methodname> returns
                             <literal>False</literal>, the system will transition to <literal>Not Ready</literal>.
                         </para>
                     </callout>
@@ -2575,7 +2575,7 @@ class FileDataSource(DataSource):                                         <co id
                             When the data source is started, it creatres a <classname>QProcess</classname>
                             The command run in the process is <literal>/bin/bash</literal> since that gets us
                             environment substitutions.  The private method
-                            <methodame>_computeArguments</methodname> computes the parameters passed in to 
+                            <methodname>_computeArguments</methodname> computes the parameters passed in to 
                             <command>bash</command>. We dont't need to distinguish between output to stdout
                             and stderr, so we ask <classname>QProcess</classname> to merge those into a single
                             <classname>QIODevice</classname>
@@ -2634,7 +2634,7 @@ class FileDataSource(DataSource):                                         <co id
                             The only trick thing about this is that when we read a line from the process,
                             it comes back as a <classname>QByteArray</classname> which has to be converted to a 
                             string before handing it to the output window's <methodname>append</methodname>.
-                            <classname>QByteArray</classname>'s <methodname>data</metdhodname> method returns a
+                            <classname>QByteArray</classname>'s <methodname>data</methodname> method returns a
                             Python byte array which can be decoded into a string.
                         </para>
                     </callout>
@@ -2657,15 +2657,15 @@ class FileDataSource(DataSource):                                         <co id
                     the readout gui, we must provide a class that allows us to configure it (preferrably a GUI).
                     The constructor (<methodname>__init__</methodname>) of this class must also support
                     being loaded from an existing data source, so that data the
-                    <guimenu>Data Source</gumenu>&rarr;<guimenuitem>Edit...</guimenuitem> menu command as well as
-                    <guimenu>Data Source</gumenu>&rarr;<guimenuitem>Add...</guimenuitem> menu command can
+                    <guimenu>Data Source</guimenu>&rarr;<guimenuitem>Edit...</guimenuitem> menu command as well as
+                    <guimenu>Data Source</guimenu>&rarr;<guimenuitem>Add...</guimenuitem> menu command can
                     operate.
                 </para>
                 <para>
                     Oure class to graphicall configure  our data source is:
                 </para>
                 <example>
-                    <title>Configurating the <classname>FileDataSource</classname>
+                    <title>Configurating the <classname>FileDataSource</classname></title>
                     <programlisting>
 class Configure(QWidget):
     def __init__(self, source : FileDataSource | None = None, parent : QWidget | None = None): <co id="filedsconfig.init"/>
@@ -2738,12 +2738,12 @@ class Configure(QWidget):
                     </callout>
                     <callout arearefs="fileds.makesrc">
                         <para>
-                            The <methodname>makeSource</method> validates the configuration. If the
+                            The <methodname>makeSource</methodname> validates the configuration. If the
                             configuration is invalid, this method must return a string, which will be displayed
                             to the user in a message box.  If the configuration is valid (in our case, just both the path
                             and ring are set), the resulting configuration is used to generate and return
                             a <classname>FileDataSource</classname> which the framworks adds to the end of
-                            the list of data sources <command>pyReadoutGui</command> is managing</command>
+                            the list of data sources <command>pyReadoutGui</command> is managing
                         </para>
                     </callout>
                     <callout arearefs="fileds.browse">
@@ -2785,7 +2785,7 @@ class ConfigDisplay(QWidget):
                 </example>
                 <para>
                     This is relatively simple.  The source is passed in as the first parameter
-                    to <methodname>__init__</methoname>.  We just use a bunch of <classname>QLabel</classname>
+                    to <methodname>__init__</methodname>.  We just use a bunch of <classname>QLabel</classname>
                     widgets to display the configuration.
                 </para>
             </section>
@@ -2797,7 +2797,7 @@ class ConfigDisplay(QWidget):
                     aware of this new data source type.
                 </para>
                 <example>
-                    <title>Registering the <classname>FileDataSource</classname>.
+                    <title>Registering the <classname>FileDataSource</classname></title>
                      <programlisting>
 DataSourceRegistry.instance().add('File', FileDataSource, ConfigDisplay, Configure)
                      </programlisting>
@@ -2810,7 +2810,7 @@ DataSourceRegistry.instance().add('File', FileDataSource, ConfigDisplay, Configu
                 <para>
                     The line in the example gets the instance of the <classname>DataSourceRegistry</classname>
                     which, which maintains the knoweldge of the data source types (not data source instances).
-                    The parameters to its <methodname>add</method> are:
+                    The parameters to its <methodname>add</methodname> are:
                 </para>
                 <itemizedlist>
                     <listitem>
@@ -2845,7 +2845,7 @@ DataSourceRegistry.instance().add('File', FileDataSource, ConfigDisplay, Configu
 #  configuration from  DataSourceConfig
 dataSources = [{'name': 'Delay:412680d53d99462b95ebede15d692e0a', 'config': {'delay': 1000, 'enddelay': 1000}}, 
 {'name': 'File:021624444bd1466097618fa9fcaa13d3', 'config': {'path': '/home/ron/run-0002-00.evt', 'ring': 'ron'}}]
-                    </programlinsting>
+                    </programlisting>
                 </informalexample>
                 <para>
                     The names of data sources are dervice from the data source type (as registered) a colon, and a UUID.  You can see that the
