@@ -2858,8 +2858,121 @@ dataSources = [{'name': 'Delay:412680d53d99462b95ebede15d692e0a', 'config': {'de
     <section>
         <title>Full event logger directory structure.</title>
         <para>
-            TEXT
+            <command>pyReadoutGui</command> supports two types of event loggers.  This is consistent with how <command>ReadoutShell</command>
+            operates.  However, where <command>ReadoutShell</command> supported only a main event logger and multiloggers, <command>pyReadoutGui</command>'s
+            support for event logging is more flexible.  <command>pyReadoutGui</command> defines two types of loggers:
         </para>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    Full loggers - These maintain the directory stucture that the <command>ReadoutShell</command> maintained for its
+                    primary logger.  This directory structure is the focus of this section.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    Multiloggers - These just put event files in a single directory without any additional organization.  This matches
+                    how the <command>ReadoutShell</command> multilogger add-on package operated.
+                </para>
+            </listitem>
+        </itemizedlist>
+        <para>
+            You can configure as many of each type of event logger as you want via the <guimenu>Event Loggers</guimenu>  menu.  
+        </para>
+        <para>
+            Full event loggers maintain a directory structure that provides two views of the event data as well as the ability to 
+            attach additional experiment dependent data to each run.  Full event loggers will also protect the directories that
+            contain the actual data from accidental writes/overwrites.  This section wil focus on the file/directory structure
+            maintained by full event loggers.
+        </para>
+        <para>
+            When you configure a full logger, you will specify a directory which, in this case, is the top level directory 
+            of the structure described in this section.  The top level directory must already exist.
+            Below the top level directory, the full logger will create three directories,
+            if they don't yet exist.
+        </para>
+        <variablelist>
+            <varlistentry>
+                    <term><filename>current</filename></term>
+                    <listitem>
+                        <para>
+                            During a recorded run, the event data will be recorded in this subdirectory.  
+                            If you have data you want associated with this run, you shoulid either place it in
+                            this directory or place a symbolic link to it in this directory.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><filename>experiment</filename></term>
+                    <listitem>
+                        <para>
+                            WHen the run is finished, a directory <filename>run</filename><replaceable>nnn</replaceable> will be 
+                            created under this directory <replaceable>nnn</replaceable> is the run number that completed. e.g.
+                            <filename>run123</filename> for run <literal>123</literal>.
+                        </para>
+                        <para>
+                            The event file and its checksum file, if you enabled checksums will be moved into this
+                            run directory from <filename>current</filename>.  This is done by file renaming so the time required will not depend on the size of the
+                            event file.  Any other files or files linked to  in the <filename>current</filename> directory will be 
+                            <emphasis>copied</emphasis> to this run directory as well.  This allows you to associate data with each run.
+                        </para>
+                        <para>
+                            The <filename>experiment</filename>  directory tree, therefore provides the run view of the
+                            data recorded during the experiment, in the form of a directory for each run.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><filename>complete</filename></term>
+                    <listitem>
+                        <para>
+                            When the run ends, after the event file and its checksum file have been moved into
+                            the run directory described above, symbolic links are made in the <filename>complete</filename>
+                            directory pointing to the event file and its checksum.  This provides an experiment
+                            view of the event data recorded by the experiment.  When playing back event data, this is often
+                            more convinient than navigating to the appropriate run directory to find the event data for
+                            a specific run.
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+        <para>
+            A few notes are appropriate:
+        </para>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    In the early days of FRIB/NSCLDAQ, NFS had very poor support for files greater than 2GB,
+                    at that time, the event loggers, wrote data in 2GByte segments.  Therefore since around
+                    version 12.0, the event loggers write unsegmented data, that is a single event file,
+                    however long it might be.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    The copy of associated data from the <filename>current</filename> current directory to the run
+                    directory is done using tar and the <option>h</option> which follows all symbolic links.  Be
+                    careful that you use this wisely as it is possible to inadvertently copy a lot of data.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    Unlike the <command>ReadoutShell</command> event loggers can be allocate to run in specific
+                    hosts.   This can spread the event logging load across the computing environment but, in the end,
+                    there's only a single pipe to the file servers on which the events are logged and that limits
+                    the aggregate rate of logging, as well as the pipes out of the systems involved.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    In order to avoid filename collisions on multilogging, event files logged are given a prefix that
+                    documents the data and time the run was started e.g. 
+                    <filename>2026-10-29T09:00:09.094470_run-0002-00.evt</filename>  Is run the run 2 that was started
+                    October 29, 2026 at 9:00:09 in the morning (and a fraction of a second later).  To find a specific
+                    run it's best to <command>ls /the/directory/*run-0002*.evt</command> e.g.  
+                </para>
+            </listitem>
+        </itemizedlist>
     </section>
     <section>
         <title>Standard configuration file elements</title>
