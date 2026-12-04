@@ -2977,8 +2977,317 @@ dataSources = [{'name': 'Delay:412680d53d99462b95ebede15d692e0a', 'config': {'de
     <section>
         <title>Standard configuration file elements</title>
         <para>
-            TEXT
+            With <command>ReadoutShell</command> people often wanted to edit the configuration file. This was often
+            because that program did not allow most configuration items to be edited, so editing the configuration file
+            directly was often the simplest way to change e.g. a data source.  Hopefully, the addition of 
+            the ability to edit most objects to <command>pyReadoutGui</command> will reduce, or even eliminate
+            your desire to edit that file directly.  However, just in case, or in case you just want to understand
+            what the configuration file looks like, this section will describe the standard elements.
+            I Say standard elements because, as we've seen, the contents of the configuration file are
+            extensible and there's no way to predict what application specific items might be stored.
         </para>
+        <para>
+            THe configuration file is <filename>readoutguiconfig.py</filename> in the working directory in which
+            <command>pyReadoutGui</command> is run.  The contents are valid Python assignment statements.
+            THe config file save produces comments above the assignments emitted by any <classname>Serializer</classname>
+            class indicating which class produced those statements.
+        </para>
+        <para>
+            Generally, the standard components of <command>pyReadoutGui</command> assignments of variables
+            to dicts or lists of dicts. The variable name is usually pretty descriptive.  Naturally extensions
+            should not emit variables with the same  name (another reason to describe what we emit).
+        </para>
+        <para>
+            Below are the standard variables and what they contain.
+        </para>
+        <variablelist>
+            <varlistentry>
+                    <term><varname>dataSources</varname>></term>
+                    <listitem>
+                        <para>
+                            This variable will contain a list of the data sources that have been defined
+                            for the experiment.  Each data source is a dict with the following keys:
+                        </para>
+                        <variablelist>
+                            <varlistentry>
+                                    <term><literal>name</literal></term>
+                                    <listitem>
+                                        <para>
+                                            The name of the data source. Note that the part of the name prior to the colon
+                                            is the data source type e.g. 
+                                            <literal>Generic:cdd9f1403202412b9ad7cedc19e77b45</literal> is of data source type
+                                            <literal>Generic</literal>
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                            <varlistentry>
+                                    <term><literal>config</literal></term>
+                                    <listitem>
+                                        <para>
+                                            The configuration needed to instantiate a data source of that type.
+                                            The value of this key is a dict and the contents of that dict are
+                                            data source type dependent.  Normally the key names are self
+                                            documenting.  For the built-in data source types, the
+                                            <literal>service</literal> key is the ReST service that is advertised
+                                            by the readout program.  built-in data source types are controlled by
+                                            messaging across this service.
+                                        </para>
+                                        <para>
+                                            If the config has keys <literal>host</literal> and <literal>ring</literal>
+                                            those are displayed in the listing of data sources.
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                        </variablelist>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><varname>EventBuilders</varname></term>
+                    <listitem>
+                        <para>
+                            Contains the configuration of event builders and their <command>ringFragmentSource</command>
+                            data sources.  This is list of triplets (tuples with three elements), one for each
+                            event builder that you have defined.
+                        </para>
+                        <orderedlist>
+                            <listitem>
+                                <para>
+                                    The first element (element 0) element is the name of the event builder. The name was givent to
+                                    the event builder when you created it using the event builder wizard.
+                                </para>
+                            </listitem>
+                            <listitem>
+                                <para>
+                                    The second element (element 1) is the configuration of the Orderer | glom | stdintoring
+                                    event building pipeline.  Note that if you modify the
+                                    <literal>service-suffix</literal> key you'll need to modify the service
+                                    the fragment sources use for the event builder.
+                                </para>
+                            </listitem>
+                            <listitem>
+                                <para>
+                                    The last element (element 2) is a list of dicts. Each dict is the configuration for
+                                    an <command>ringFragmentSource</command> that feeds the event builder pipeline.
+                                    The <literal>service-suffix</literal> key in the event builder pipline, if not
+                                    <literal>None</literal> is appended to the <literal>evbservice</literal> following
+                                    a colon.
+                                </para>
+                                <para>
+                                    For example, if <literal>service-suffix</literal> is <literal>a-suffix</literal>,
+                                    then <literal>evbservice</literal> should be 
+                                    <literal>Orderer:</literal><replaceable>username</replaceable><literal>:a-suffix</literal>
+                                    where <replaceable>username</replaceable> is the name of the user that is running the experiment 
+                                    (e.g. the experiment account).
+                                </para>
+                            </listitem>
+                        </orderedlist>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><varname>runParameters</varname></term>
+                    <listitem>
+                        <para>
+                            This is a dict that captures the parameters of the run.  This variable contains a single dict
+                            with the following keys:
+                        </para>
+                        <variablelist>
+                            <varlistentry>
+                                    <term><literal>title</literal></term>
+                                    <listitem>
+                                        <para>
+                                            The value of this will be restored to the title string entry.
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                            <varlistentry>
+                                    <term><literal>run</literal></term>
+                                    <listitem>
+                                        <para>
+                                            The value of this key is the integer run number that will be restored to the
+                                            run number line edit.
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                            <varlistentry>
+                                    <term><literal>timedRun</literal>></term>
+                                    <listitem>
+                                        <para>
+                                            This reflects the state of the timed run checkbox.  It is a Python
+                                            boolean.  If <literal>True</literal> the checkbox will be checked and, unless
+                                            manually unchecked, the next run will be timed.  If <literal>False</literal>
+                                            the checkbox will not be checked.
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                            <varlistentry>
+                                    <term><literal>runDuration</literal></term>
+                                    <listitem>
+                                        <para>
+                                            This is the number of seconds that will be converted to days, hours, minutes and
+                                            seconds and loaded into the timed run duraction spinboxes.
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                            <varlistentry>
+                                    <term><literal>recording</literal></term>
+                                    <listitem>
+                                        <para>
+                                            This is a boolean that indicates if event recording should be done. If
+                                            <literal>True</literal> the <literal>Recording</literal> checkbox is checked 
+                                            and, unless manually unchecked, the next run will be recorded to all enabled
+                                            event loggers.
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                        </variablelist>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><varname>eventLoggers</varname></term>
+                    <listitem>
+                        <para>
+                            This variable is a list of dicts.  Each dict describes an event logger.  The 
+                            keys/values of each dict are:
+                        </para>
+                        <variablelist>
+                            <varlistentry>
+                                    <term><literal>name</literal></term>
+                                    <listitem>
+                                        <para>
+                                            The name you assigned to the event logger.
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                            <varlistentry>
+                                    <term><literal>type</literal></term>
+                                    <listitem>
+                                        <para>
+                                            The type of the event logger. This can be one of
+                                            <literal>mult logger</literal> or <literal>full logger</literal>.
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                            <varlistentry>
+                                    <term><literal>enabled</literal>></term>
+                                    <listitem>
+                                        <para>
+                                            A boolean that is <literal>True</literal> if this event logger
+                                            is enabled and <literal>False</literal> if not.  Only event loggers that
+                                            are enabled will record data if the recording checkbox is checked.
+                                        </para>
+                                    </listitem>
+                            </varlistentry>
+                            <varlistentry>
+                                    <term><literal>configuration</literal></term>
+                                    <listitem>
+                                        <para>
+                                            The configuration for the event logger type.  Note that 
+                                            out of the box, <command>pyReadoutGui</command> has two 
+                                            event logger types, as described above. It <emphasis>is</emphasis>
+                                            possible to add more event logger types but this has not been documented as it's
+                                            not anticipated.  
+                                        </para>
+                                        <para>
+                                            The configuration for all supported event loggers is common and contains the
+                                            folowing key/value pairs:
+                                        </para>
+                                        
+                                        <variablelist>
+                                            <varlistentry>
+                                                    <term><literal>host</literal></term>
+                                                    <listitem>
+                                                        <para>
+                                                            The host in which the event logger will run.
+                                                        </para>
+                                                    </listitem>
+                                            </varlistentry>
+                                            <varlistentry>
+                                                    <term><literal>bindir</literal></term>
+                                                    <listitem>
+                                                        <para>
+                                                            The directory in which the eventlog program will be found.
+                                                            We support running any of the FRIB/NSCLDAQ event loggers 
+                                                            from any version of FRIB/NSCLDAQ youhave installed.
+                                                        </para>
+                                                    </listitem>
+                                            </varlistentry>
+                                            <varlistentry>
+                                                    <term><literal>source</literal></term>
+                                                    <listitem>
+                                                        <para>
+                                                            The URI of the ringbuffer from which data will be logged.
+                                                        </para>
+                                                    </listitem>
+                                            </varlistentry>
+                                            <varlistentry>
+                                                    <term><literal>destination</literal></term>
+                                                    <listitem>
+                                                        <para>
+                                                            The directory to which logging will be done.  For full loggers,
+                                                            this is the top directory of the directory tree in which logging will
+                                                            be done.  For multiloggers, this is the directory in which all
+                                                            event files will be recorded.
+                                                        </para>
+                                                    </listitem>
+                                            </varlistentry>
+                                            <varlistentry>
+                                                    <term><literal>checksum</literal></term>
+                                                    <listitem>
+                                                        <para>
+                                                            A boolean that, if <literal>True</literal> tells the event logger
+                                                            to compute and save an SHA512 checksum.   IF <literal>False</literal>
+                                                            this file won't be computed or written.  SHA512 was chose because computing
+                                                            it is relatively rapid and it is not export controlled.
+                                                        </para>
+                                                    </listitem>
+                                            </varlistentry>
+                                
+                                            <varlistentry>
+                                                    <term>source_count</term>
+                                                    <listitem>
+                                                        <para>
+                                                            The number of sources that are contributing to the data. This
+                                                            determines when the event logger assumes that all data for a run has been
+                                                            received.
+                                                        </para>
+                                                    </listitem>
+                                            </varlistentry>
+                                        </variablelist>
+                                </listitem>
+                            </varlistentry>
+                        </variablelist>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><varname>emacOutputServer</varname></term>
+                    <listitem>
+                        <para>
+                            This variable contains the configuration of the output server.  The output server relays output
+                            to any client that cares.  It is part of the master/slave configuration as masters
+                            usually will want to also display output from their slaves.  The contents of
+                            this are a dict with two keys: <literal>service</literal> is the service that will be
+                            advertised in the port manager and <literal>enabled</literal> is a boolean that is
+                            <literal>True</literal> when the output server is enabled and <literal>False</literal>
+                            otherwise.  For the program to be enslavable, both the output server and the slave server
+                            must be enabled.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><varname>SlaveServerConfiguration</varname></term>
+                    <listitem>
+                        <para>
+                            Contains the configuration of the Slave server. The slave server, when enabled,
+                            allows a master gui to control it.  The contents of
+                            this are a dict with two keys: <literal>service</literal> is the service that will be
+                            advertised in the port manager and <literal>enabled</literal> is a boolean that is
+                            <literal>True</literal> when the slave server is enabled and <literal>False</literal>
+                            otherwise.  For the program to be enslavable, both the slave server and output server
+                            must be enabled.
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
     </section>
 </chapter>
 
