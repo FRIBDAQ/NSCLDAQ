@@ -1126,7 +1126,7 @@ CalloutExtensionManager.instance().addExtension(MyExtension())                  
                         </listitem>
                 </varlistentry>
                 <varlistentry>
-                        <term><literal>Paused</literal>></term>
+                        <term><literal>Paused</literal></term>
                         <listitem>
                             <para>
                                 The system is in the middle of a run but data taking is temporarily suspended.
@@ -3002,7 +3002,7 @@ dataSources = [{'name': 'Delay:412680d53d99462b95ebede15d692e0a', 'config': {'de
         </para>
         <variablelist>
             <varlistentry>
-                    <term><varname>dataSources</varname>></term>
+                    <term><varname>dataSources</varname></term>
                     <listitem>
                         <para>
                             This variable will contain a list of the data sources that have been defined
@@ -3109,7 +3109,7 @@ dataSources = [{'name': 'Delay:412680d53d99462b95ebede15d692e0a', 'config': {'de
                                     </listitem>
                             </varlistentry>
                             <varlistentry>
-                                    <term><literal>timedRun</literal>></term>
+                                    <term><literal>timedRun</literal></term>
                                     <listitem>
                                         <para>
                                             This reflects the state of the timed run checkbox.  It is a Python
@@ -3168,7 +3168,7 @@ dataSources = [{'name': 'Delay:412680d53d99462b95ebede15d692e0a', 'config': {'de
                                     </listitem>
                             </varlistentry>
                             <varlistentry>
-                                    <term><literal>enabled</literal>></term>
+                                    <term><literal>enabled</literal></term>
                                     <listitem>
                                         <para>
                                             A boolean that is <literal>True</literal> if this event logger
@@ -3259,7 +3259,7 @@ dataSources = [{'name': 'Delay:412680d53d99462b95ebede15d692e0a', 'config': {'de
                     </listitem>
             </varlistentry>
             <varlistentry>
-                    <term><varname>emacOutputServer</varname></term>
+                    <term><varname>OutputServer</varname></term>
                     <listitem>
                         <para>
                             This variable contains the configuration of the output server.  The output server relays output
