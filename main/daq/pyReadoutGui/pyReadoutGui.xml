@@ -3294,7 +3294,69 @@ dataSources = [{'name': 'Delay:412680d53d99462b95ebede15d692e0a', 'config': {'de
 <!-- /chapter -->
 
 <!-- manpage 1daq -->
+<refentry>
+    <refmeta>
+        <refentrytitle>pyReadoutGui</refentrytitle>
+        <manvolnum>1daq</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>pyReadoutGui</refname>
+        <refpurpose>GUI to control experiments</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+$DAQBIN/pyReadoutGui
+        </programlisting>
+    </refsynopsisdiv>
+    <refsect1>
+        <title>FILES</title>
+        <variablelist>
+            <varlistentry>
+                    <term><filename>readoutguiconfig.py</filename></term>
+                    <listitem>
+                        <para>
+                            This file, in the working directory in which the program is run will be written
+                            and contains the configuration of various aspects of the program.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><filename>readoutguiinit.py</filename></term>
+                    <listitem>
+                        <para>
+                            If this file exists in the workind directory in which the program is run,
+                            code in it is executed after the configuration is completed.  This
+                            file is how users can add extensions to the <command>pyReadoutGui</command>
+                            The sorts of extensions that are supported are described in the tutorial sections of the manual
+                            pages.
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+</refentry>
 <!-- /manpage -->
 
 <!-- manpage 3pyreadoutgui -->
+<refentry>
+    <refmeta>
+        <refentrytitle>Introduction</refentrytitle>
+        <manvolnum>3pyreadoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>IntroductionK</refname>
+        <refpurpose>Document resources in <command>pyReadoutGui</command></refpurpose>
+    </refnamediv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            This section provides full documentation for the classess and functions
+            that are available to people writing <filename>readoutguiconfig.py</filename>
+            extensions to the <command>pyReadoutGui</command> program.  Each of the
+            modules documented here also has extensive docstrings so you can
+            import them and use the Python <function>help</function> to view
+            that documentation.
+        </para>
+    </refsect1>
+</refentry>
 <!-- /manpage -->
