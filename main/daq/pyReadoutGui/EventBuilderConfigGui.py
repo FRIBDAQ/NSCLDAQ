@@ -525,7 +525,7 @@ class FragmentSourceDefiner(QWidget):
             result =  form.get()
             if not self._validRing(result):
                 QMessageBox.warning(self, 'Bad ring', 
-                    'The ring buffer specification must be a URI  of the form "tcp://host/ringname"')
+                    'The ring buffer the name of a ringbuffer in the event builder host')
             else:
                 return result
         return None        # Not accepted.
@@ -703,7 +703,7 @@ class EvbMainParameters(QWizardPage):
             return False
         
         if not self.field('ring').strip():
-            QMessageBox.warning(self, 'Missing ringbuffer', "The output ring buffer must have a URL")
+            QMessageBox.warning(self, 'Missing ringbuffer', "The output ring buffer must name a ring in the host running the event builder")
             return False
         
 
