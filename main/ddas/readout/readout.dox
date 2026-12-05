@@ -70,7 +70,13 @@ The most complicated bits of code for handling data are in the hit manager itsel
 - The sorted hit deque is merged into the existing sorted hit queue.
 
 @par
-Why operate on a single module of data at a time? Good sort algorithms (e.g. the `std::sort()` algorithm used by the hit manager) run on order \f$O(n \log n)\f$ performance for sorting \f$n\f$ elements (\f$\log\f$ here means the binary logarithm \f$\log_2\f$). Suppose we have 5 modules each with \f$n\f$ hits. Sorting them all at once gives performance \f$O(5n \log 5n) = O(5n \log n + \log 5)\f$. Sorting them individually gives performance \f$O(5n \log n)\f$, where that extra term is no longer present. Since we do _a lot_ of sorting and merging it's worth it.
+The hit manager sorts one module's hits at a time before merging them. For five
+modules with \f$n\f$ hits each, sorting all \f$5n\f$ hits at once and sorting five
+batches of \f$n\f$ hits both have \f$O(n \log n)\f$ sorting complexity. In an
+\f$m \log_2 m\f$ comparison-cost model for sorting \f$m\f$ hits, the single sort
+costs \f$5n \log_2(5n) = 5n \log_2 n + 5n \log_2 5\f$, while the five smaller
+sorts cost \f$5n \log_2 n\f$ before merging. The smaller sorts avoid the extra
+linear term in this model.
 
 @par
 After sorting, the sorted deque must be merged with the existing sorted hit queue. Merging two sorted lists is an \f$O(n+m)\f$ problem where \f$n\f$ and \f$m\f$ are the number of elements in each list. The time windows typically ensure that the number of existing hits is much larger than the number of new hits. The final merge must consider a few cases:
