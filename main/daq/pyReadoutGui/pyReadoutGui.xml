@@ -634,7 +634,7 @@ PYTHONPATH={$PYTHONPATH}/my/library pyReadoutGui
             <para>
                 This page also provides a checkbox labeled <literal>Configure advanced parameters</literal>.  If this
                 button is checked when the <guibutton>Next</guibutton> is clicked, the next wizard page will allow you
-                to configure some advanced event builder pipeline paramters:
+                to configure some advanced event builder pipeline parameters:
             </para>
             <formalpara>
                 <title>Event builder advanced parameters</title>
@@ -3356,6 +3356,257 @@ $DAQBIN/pyReadoutGui
             modules documented here also has extensive docstrings so you can
             import them and use the Python <function>help</function> to view
             that documentation.
+        </para>
+        <para>
+            Note that this documentation is not exhaustive.  It only describes interfaces that are
+            considered public to <command>pyReadoutGui</command> extensions.
+        </para>
+    </refsect1>
+</refentry>
+<refentry>
+    <refmeta>
+        <refentrytitle>DataSourceRegistry</refentrytitle>
+        <manvolnum>3pyreadoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>DataSourceRegistry</refname>
+        <refpurpose>Registry for data source types</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+from nscldaq.readouguit.DataSourceRegistry import (
+    DataSourceRegistryException, 
+    DuplicateName, 
+    NoSuchName, 
+    SingletonViolation,
+    DataSourceRegistry)
+
+class DataSourceRegistry:
+    @classmethod
+    def instance(cls) -&gt; Self:
+        ...
+    
+    
+    def add(self, typename : str, sourceClass : type, sourceDisplayClass : type, sourceCreatorClass : type) -&gt; None:
+        ...
+    
+    def listSourceTypes(self) -&gt; list[str]:
+        ...
+
+    def sourceClass(self, typename : str) -&gt; type:
+        ...
+
+    def sourceCreator(self, typename : str) -&gt; type:
+        ...
+        
+    def sourceDisplayer(self, typename : str) -&gt; type:
+        ...
+
+
+        </programlisting>
+
+    </refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            The <classname>DataSourceRegistry</classname> is a singleton class.  Do not directly contruct it but
+            get a reference to the singleton instance by invoking the class level <methodname>instance</methodname>
+            method.  This module provides a set of exceptions which may be raised as indicated in the
+            <literal>METHODS</literal> section below.
+        </para>
+        <para>
+            This singleton serves as a registry of the various data source types.  Each source type is
+            associated with a unique name.  Data source types are also bundled with classes
+            that prompt for the data source's configuration and can display the configuration.
+            Using this registry allows new data source types to be configured on the GUI
+            of the <command>pyReadoutGui</command> program.
+        </para>
+        <para>
+            For requirements for this to work, see the section <literal>Data Source Requirements</literal>
+        </para>
+    </refsect1>
+    <refsect1>
+        <title>METHODS</title>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='python'><modifier>@classmethod</modifier>
+                        <type /><methodname>instance</methodname>
+                        <void />
+                        </methodsynopsis>
+                    </term>
+                    <listitem>
+                        <para>
+                            Returns the singleton instance of the <classname>DataSourceRegistry</classname>.
+                            Use this rather than the constructor to get a <classname>DataSourceRegistry</classname>.
+                            Attempting to directly construct the class results in a 
+                            <classname>SingletonViolation</classname> exception being raised.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                    <type /><methodname>add</methodname>
+                        <methodparam><type>str</type><parameter>typename</parameter></methodparam>
+                        <methodparam><type /><parameter>sourceClass</parameter></methodparam>
+                        <methodparam><type /><parameter>sourceDisplayClass</parameter></methodparam>
+                        <methodparam><type /><parameter>sourceCreatorClass</parameter></methodparam>
+                    </methodsynopsis>
+                    </term>
+                    <listitem>
+                        <para>
+                            Registers a new data source type.  <parameter>sourceClass</parameter> is the class
+                            that is the data source.  This is the class, not an instance.  
+                        </para>
+                        <para>
+                            <parameter>sourceDisplayClass</parameter> is the class (not an instance) of a
+                            <classname>QWidget</classname> derived class that can display the configuration 
+                            of a data source.  <parameter>sourceCreatorClass</parameter> is a 
+                            <classname>QWidget</classname> class that can prompt for the configuration
+                            of the data source and, produce it.
+                        </para>
+                        <para>
+                            In order to work properly, these three classes must meet specific
+                            requirements. See <literal>Data Source Requirements</literal> below
+                            for those requirements.
+                        </para>
+                        <para>
+                            If <parameter>typeName</parameter> is already the name of a data source type,
+                            then a <classname>DuplicateName</classname> exception is raised.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>listSourceTypes</methodname>
+                        <void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns a list of the source types.  These are the
+                            values that have been passed as the <parameter>typename</parameter> to 
+                            <methodname>add</methodname>
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'> 
+                        <type /><methodname>sourceClass</methodname>
+                        <methodparam><type /><parameter>typename</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the class that constructs a data source for the data source type
+                            <parameter>typename</parameter>  this is the value of the
+                            <parameter>sourceClass</parameter> parameter passed to <methodname>add</methodname>
+                            when the specified <parameter>typename</parameter> was used.
+                        </para>
+                        <para>
+                            If <parameter>typename</parameter> has not been registered with <methodname>add</methodname>,
+                            a <classname>NoSuchName</classname> exception is raised.
+                        </para>     
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>sourceCreator</methodname>
+                        <methodparam><type /><parameter>typename</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the class that can prompt for and creater data sources of the type
+                            <parameter>typename</parameter>. If a data source type by that name has not
+                            been registered with <methodname>add</methodname>, a
+                            <classname>NoSuchName</classname> exception is raised.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /> <methodname>sourceDisplayer</methodname>
+                       <methodparam><type /> <parameter>typename</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the class of a widget that can display that configuration of 
+                            the data source of type <parameter>typename</parameter>.
+                            If <parameter>typename</parameter> has not been registered via
+                            <methodname>add</methodname>, a 
+                            <classname>NoSuchName</classname> is raised.
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+    <refsect1>
+        <title>Data Source Requirements</title>
+        <para>
+            In order to properly interface with the <command>pyReadoutGui</command> GUI, data
+            sources and their helper classes must meet specific requirements.  These are described here.
+        </para>
+        <formalpara>
+            <title>Custom data source class requirements</title>
+            <para>
+                Data sources must be derived  from the <classname>nscldaq.readoutgui.DataSource.DataSource</classname>
+                They must implement the abstract methods of that abstract base class.  Most importantly, they
+                must represent their configuration as a dict with names, the name of the parameter and values the
+                value of that parameter.  If appropriate, the system the data source runs in should be
+                a parameter <literal>host</literal> an the ringbuffer in which the data source places its
+                data named <literal>ring</literal>. This allows the GUI elements that list data sources
+                to place thos configuration items in the table of sources they produce.
+            </para>
+        </formalpara>
+        <para>
+            A data source must have as it's first parameter to <methodname>__init__</methodname> a configuration
+            dict.  This must be passed to the base class constructor.  Note that the
+            <classname>DataSource</classname> is derived from <classname>QObject</classname> it can therefore
+            have an optional, <parameter>parent</parameter> parent.  This too should be passed to the 
+            parent class.
+        </para>
+        <formalpara>
+            <title>Source configuration/creation widget requirements</title>
+            <para>
+                These classes must be constructed with two parameters that are optional.  A <parameter>source</parameter>
+                which can be a data source of the type the widget configures and the usual <parameter>parent</parameter>.
+                If the soure is provided, it must be used to pre-load the configuration widgets.  This allows an
+                existing data source to be modified by the user.
+            </para>
+        </formalpara>
+        <para>
+            This class, in general, will be wrapped in a <classname>QDialog</classname> automatically by the
+            <command>pyReadoutGui</command>.
+            The configuration class must provide a method named <methodname>makeSource</methodname>. This must have
+            the following signature:
+        </para>
+        <informalexample>
+            <programlisting>
+def makeSource(self) -&gt; FRIBDAQSource | str
+    ...
+            </programlisting>
+        </informalexample>
+        <para>
+            This method is expected to analyze the contents of its GUI elements.  If a data source is properly
+            the user has provided properly configures data source, it should construct and return
+            that data source.  If not, it should return a textual message that <command>pyReadoutGUi</command>
+            will present in a <classname>QMessageBox</classname> dialog.
+        </para>
+        <formalpara>
+            <title>Source configuration class requirements</title>
+            <para>
+                This class should present the configuration parameters of its data source 
+                in a readonly way. It will typically be wrapped in a dialog by <command>pyReadoutGui</command>.
+                It's constructor must accept, in order, a data source and an optional parent. That is it
+                must have a signature like:
+            </para>
+        </formalpara>
+        <informalexample>
+            <programlisting>
+def __init__(self, source : MyDataSource, parent : QWidget | None = None):
+    ...
+            </programlisting>
+        </informalexample>
+        <para>
+            In the listing above, replace <classname>MyDataSource</classname> with the class name of
+            your own data source. 
         </para>
     </refsect1>
 </refentry>
