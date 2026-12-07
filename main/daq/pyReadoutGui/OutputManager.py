@@ -68,7 +68,7 @@ class OutputManager(QTabWidget):
                       will be highlighted with a red foreground.
                       This should be used _only_ for really
                       high priority events, like an unexpected program exit.
-        setRecording - Turn the recording backgroun on/off for the texts we manage.
+        setRecording - Turn the recording background on/off for the texts we manage.
         
         Signals:
             output(str, str) - Output is being done. The firs string is the tab
