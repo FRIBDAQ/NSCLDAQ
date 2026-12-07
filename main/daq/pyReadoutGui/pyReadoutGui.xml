@@ -3610,4 +3610,347 @@ def __init__(self, source : MyDataSource, parent : QWidget | None = None):
         </para>
     </refsect1>
 </refentry>
+<refentry>
+    <refmeta>
+        <refentrytitle>DataSource</refentrytitle>
+        <manvolnum>3readoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>DataSource</refname>
+        <refpurpose>Abstract base class for data sources</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv><programlisting>
+from nscldaq.readougui.DataSource import DataSource
+
+
+class QObjectABCMeta(type(QObject), ABCMeta):
+    pass
+
+class DataSource(QObject, metaclass=QObjectABCMeta):
+   
+    
+    def __init__(self, parameters : dict[str, object], **kwargs):
+        ...
+    
+    @classmethod
+    @abstractmethod
+    def parameters(cls) -&gt; dict[str, type]:
+        
+        ...
+
+    def configure(self, name : str, value: object) -&gt; None:
+        ...
+
+
+    def cget(self, name: str) -&gt; object:
+        ...
+
+    def getConfig(self) -&gt; dict[str, object]:
+        ...
+    
+    def sourceType(self) -&gt; str:
+        ...
+    
+    def capabilities(self) -&gt; dict[str, bool]:
+        ...
+
+    def canBegin(self) -&gt; bool:
+        ...
+    
+    def pause(self) -&gt; None:
+        ...
+    
+    def resume(self) -&gt; None:
+        ...
+    
+    def init(self) -&gt; None:
+        ...
+            
+
+    @abstractmethod   
+    def start(self) -&gt; None:
+        ...
+
+    @abstractmethod
+    def check(self) -&gt; bool:
+        ...
+
+    @abstractmethod        
+    def stop(self) -&gt; None:
+        ...
+    
+    @abstractmethod        
+    def begin(self, run : int, title : str) -&gt; None:
+        ...
+
+    @abstractmethod
+    def end(self) -&gt; None:
+        ...
+
+    def _validate_configuration(self):
+        
+    </programlisting></refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            This class is the abstract base class for all data source classes.  It is derived from
+            a <classname>QObject</classname>.  This is done in case you want your data source to be
+            able to emit signals.
+        </para>
+        <para>
+            The data source class provides for maintaining a configuration dict and type safe
+            methods for setting the values of that dict.  This provides a common programmatic
+            interface between <command>pyReadoutGui</command> and all data sources.
+        </para>
+        
+    </refsect1>
+    <refsect1>
+        <title>METHODS</title>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>__init__</methodname>
+                        <methodparam><type /><parameter>parameters : dict[str, type]</parameter></methodparam>
+                        <methodparam><type /><parameter>**kwargs</parameter></methodparam>
+                    </methodsynopsis>
+                    </term>
+                    <listitem>
+                        <para>
+                            The base class accepts and stores the configuration dict (<parameter>parameters</parameter>).
+                            The <parameter>**kwargs</parameter> keyword parameters can have a <literal>parent</literal>
+                            which will be passed to the base class (<classname>QObject</classname>).
+                        </para>
+                        <para>
+                            Typically, the derived class consructor can consider calling
+                            <methodname>_validate_configuration</methodname> to raise an exception 
+                            if the configuration is bad.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                    <modifier>@abstractmethod</modifier><type />
+                    <methodname>parameters</methodname>
+                    <methodparam><type /><parameter>cls</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This is an abstract class level method that concrete classes must supply.
+                            It should return a dict whose keys are the configuration parameter names and
+                            whose values are the types of those parameters.  For example:
+                            <literal>{'host' : str, 'source-id': int, 'ring' : str}</literal> describes three
+                            parameters, <literal>host</literal> and <literal>ring</literal> which must be string valued
+                            and <literal>sourcde-id</literal> which must be integer valued.
+                        </para>
+                        <para>
+                            Note that this is a class level method and the <parameter>cls</parameter> is the 
+                            class object, providing access to other class level definitions/objects.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                    <type /><methodname>configure</methodname>
+                    <methodparam><type /><parameter>name : str</parameter></methodparam>
+                    <methodparam><type /><parameter>value: object</parameter></methodparam>
+                    </methodsynopsis>></term>
+                    <listitem>
+                        <para>
+                            THis method configures one configuration item in the configuration dict.
+                            <parameter>name</parameter> is the name of the item to configure.  If it is not
+                            in the dict returned by <methodname>parameters</methodname> a <classname>KeyError</classname>
+                            is raised.  <parameter>value</parameter> is the new value to set for the type. Its type
+                            must match the type for that parameter specified by <methodname>parameters</methodname>
+                            or else a <classname>TypeError</classname> will be raised.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>cget</methodname>
+                       <methodparam><type /><parameter>name : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the value of the configuration parameter <parameter>name</parameter>
+                            If that parameter has not bee set a <classname>KeyError</classname> is raised.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>sourceType</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the name of the class (type(self).__name__).  Note this is not
+                            necessarily the name the class is registered with in the
+                            <classname>DataSourceRegistry</classname>singleton.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>capabilities</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This may need to be overridden.  It must return a dict that describes the
+                            capabilities of the source. The values for each dict key are bool which 
+                            indicate if the source supports that capability.  The default value,
+                            if this is not overidden
+                            is <literal>{canPause' : True, 'runsHaveTitles' : True, 'runsHaveNumbers' : True}</literal>
+                        </para>
+                        <itemizedlist>
+                            <listitem>
+                                <para>
+                                    <literal>canPause</literal> - if <literal>False</literal>, the paused state and the buttons
+                                    to reach it are disabled because this data source does not support pausing runs.
+                                </para>
+                            </listitem>
+                            <listitem>
+                                <para>
+                                    <literal>runsHaveTitle</literal> - If <literal>False</literal> runs from this
+                                    source cannot be given titles.
+                                </para>
+                            </listitem>
+                            <listitem>
+                                <para>
+                                    <literal>runsHaveNumbers</literal> - If <literal>False</literal> runs from
+                                    this source cannot be given run numbers.
+                                </para>
+                            </listitem>
+                        </itemizedlist>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>canBegin</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This method is called just prior to attempting to start a run.  It should return 
+                            <literal>False</literal> if it is not likely a run can be successfully started.
+                            If not overidden, this method returns <literal>True</literal>
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>pause</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Called to pause a run.  Note that this will only be called if all
+                            data sources <methodname>capapbilities</methodname> indicates they can be paused.
+                            Since this may not be true, this method is not abstract and, unless overridden, 
+                            does nothing.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>resume</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Called to resume a paused run.  Since not all data source support
+                            pausing runs, this is not abstract and does nothing if not
+                            overidden.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>init</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Called after the data source is started.  This is supposed to instruct
+                            the source to perform any one-time hardware initialization that is not done when
+                            the source starts.  This is not abstract and, unless overidden, does nothing.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <modifier>@abstract</modifier>
+                       <type /><methodname>start</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This abstract methods starts the data source.  Quite often that means starting processes
+                            that run persistently in various hosts.  See the <classname>SSHProcess</classname> reference
+                            page for a useful class to get that done.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <modifier>@abstract</modifier>
+                       <type /><methodname>check</methodname>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            THis is expected to return a boolean that indicates if the 
+                            data source is running.  After the source is started you can expect
+                            this method to be polled.  If it ever returns <literal>False</literal> a 
+                            state transition to <literal>Not Ready</literal> will be forced, as all data sources
+                            are assumed to be critical to the operation of the experiment.
+                        </para>
+                    </listitem>
+            </varlistentry>
+
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>stop</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Called to stop the data source.  This is usually done in a transition to not ready or
+                            on program exit.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                    <modifier>@abstract</modifier><type /><methodname>begin</methodname>
+                    <methodparam><type /><parameter>run : int</parameter></methodparam>
+                    <methodparam><type /><parameter>title : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Called to start a run.  <parameter>run</parameter> is the run number to set while
+                            <parameter>title</parameter> is its title.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                    <modifier>@abstract</modifier>
+                    <type /><methodname>end</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Called to end a run of data taking.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                    <type /><methodname>_validate_configuration</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            You can call this to validate the entire configuration of your data source.
+                            This method will raise a <classname>KeyError</classname> If the configuraiton
+                            does not appear as a key to the dict returned by <methodname>parameters</methodname>.
+                            It will raise a <classname>TypeError</classname> if the value of any parameter is not
+                            the type required by the dict returned from <methodname>parameters</methodname>
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+</refentry>
 <!-- /manpage -->
