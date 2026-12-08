@@ -158,7 +158,7 @@ class pyReadoutExtension:
         '''
         The GUI has shutdown all data sources.
         '''
-        
+        pass
         
 class CalloutExtensionManager:
     '''
