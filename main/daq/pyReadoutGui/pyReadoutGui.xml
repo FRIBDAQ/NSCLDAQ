@@ -3953,4 +3953,171 @@ class DataSource(QObject, metaclass=QObjectABCMeta):
         </variablelist>
     </refsect1>
 </refentry>
+<refentry>
+    <refmeta>
+        <refentrytitle>OutputManager</refentrytitle>
+        <manvolnum>3pyreadoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>OutputManager</refname>
+        <refpurpose>Tabbed widget of ouptut windows.</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+from  nscldaq.readoutgui.OutputManager import(
+    OutputManagerException, NoSuchTab,
+    OutputManager
+)
+
+class OutputManager(QTabWidget):
+    output = pyqtSignal(str, str)
+    def __init__(self, parent : QWidget | None = None):
+        ...
+    
+    def addOutput(self, name : str) -&gt; OutputWindow.OutputWindow:
+        ...
+        
+    def removeOutput(self, name: str) -&gt; None:
+        ...
+    
+    def mainOutput(self) -&gt; OutputWindow.OutputWindow:
+        ...
+
+    
+    def addToMain(self, msg : str) -&gt; None:
+        ...
+    
+    def emergencyMessage(self, msg : str) -&gt; None:
+        ...
+                
+    def setRecording(self, state : bool) -&gt; None:
+        ...
+            
+
+        </programlisting>
+    </refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            The <classname>OutputManager</classname> widget is a component of the
+            central widget of the application.  It maintains a tabbed window where each tab
+            is an OutputWindow object (see the reference page for OutputWindow).  See also the
+            manpager for <literal>ReadoutGUiView</literal>.
+        </para>
+        <para>
+            Clients of this calss can add tabs to segregate their output from other facilities.  A <literal>main</literal>
+            tab is always created and you can write to it as well.  It is also possible to set the background of all
+            output widgets to green reflecting that event recording is active.
+        </para>
+    </refsect1>
+    <refsect1>
+        <title>SIGNALS</title>
+        <para>
+            The <classname>OutputManager</classname> will emit the <literal>output</literal> signal whenever
+            any window has output written to it.  Slots connected to the signal are passed two string parameters.  The first
+            is the name of the tab that received output and the second, the string written to that tab.
+            If the main tab has been written to, the tab name is <literal>Main</literal>
+        </para>
+    </refsect1>
+    <refsect1>
+        <title>METHODS</title>
+        <para>
+            Note that we don't documnet the constructor since code <command>pyReadoutGui</command> constructs this and
+            adds it to the central widget, and the <literal>nscldaq.readoutgui.ReadoutGuiView</literal> module provides a mechanism
+            for locating it.
+        </para>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>addOutput</methodname>
+                        <methodparam><type /><parameter>name : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This method adds a new output window with a tab labeled by
+                            <parameter>name</parameter> if one does not already exist.
+                            In either case, a reference to the <classname>OutputWindow</classname>
+                            object is returned.  See the reference page for that class
+                            to see how to interact with it.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>removeOutput</methodname>
+                        <methodparam><type /> <parameter>name : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Removes the named tab from the output manager. Note that all 
+                            output in that window is lost.  The  <literal>Main</literal> tab
+                            cannot be deleted.  Attempts to delete it or a tab that does not
+                            exist will raise a <classname>NoSuchTab</classname> exception.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>mainOutput</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the <classname>OutputWindow</classname> of the main tab, which is always
+                            created.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>addToMain</methodname>
+                        <methodparam><type /><parameter>msg : str</parameter> </methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Appends <parameter>msg</parameter> to the main output window.  Note that
+                            output windows can accept the subset of HTML that Qt6 supports.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /> <methodname>emergencyMessage</methodname>
+                       <methodparam><type /><parameter>mst : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Outputs an emergency message. Emergency messages are colored red.  They 
+                            show up on the main tab and, if the main tab is not the one being viewed,
+                            the tab being viewed.  Emergency messages are intended as attention getters
+                            and should be used sparingly.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>setRecording</methodname>
+                       <methodparam><type /><parameter> state : bool</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This sets the background color of all defined windows to green if
+                            <parameter>state</parameter> is <literal>True</literal> and back to normal
+                            if <literal>False</literal> this is used by the event recording subsystem
+                            to draw attention to the user that data are being recorded to disk.
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+    <refsect1>
+        <title>BUGS (Features?)</title>
+        <para>
+            If tabs are added when the recording state is <literal>True</literal> they will not initially 
+            be given the recording background color.  Note that when <command>pyReadoutGui</command> starts the
+            next recorded run, it will call <methodname>setRecording</methodname> again and the new
+            window will get properly colored.
+        </para>
+    </refsect1>
+</refentry>
+<!-- don't for get to document OutputWindow. -->
 <!-- /manpage -->
