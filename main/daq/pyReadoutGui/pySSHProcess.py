@@ -189,7 +189,7 @@ class SSHProcess(QProcess):
             # We use a login script, hoping the user
             # has setup a DAQ e.g.
             
-            command = f'apptainer exec {bindings_spec} {container_image} bash -lc '
+            command = f'singularity exec {bindings_spec} {container_image} bash -lc '
             
             return command
         else:
