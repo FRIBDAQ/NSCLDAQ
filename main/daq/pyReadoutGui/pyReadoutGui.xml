@@ -1485,7 +1485,7 @@ SerializationManager.instance().addSerializer(MySerializer()) <co id="config.reg
                 <callout arearefs="config.settitle">
                     <para>
                         This line of code sets the window title of the application to
-                        whatever <varname>title<</varname> wound up being.
+                        whatever <varname>title</varname> wound up being.
                     </para>
                 </callout>
                 <callout arearefs="config.register">
@@ -1551,7 +1551,7 @@ from nscldaq.readoutgui.ReadoutGuiView import mainWindow
 from PyQt6.QtCore import QTimer
 
   
-class PeriodicMessage:                                      <<co id="ow.class"/>
+class PeriodicMessage:                                      <co id="ow.class"/>
     def __init__(self):
         self._elapsed : int = 0   # Elapsed seconds.
         self._om  = mainWindow().centralWidget().Outputs()  <co id="ow.manager"/>
@@ -1682,7 +1682,7 @@ menu.addAction(showconfig)
 menu.addSeparator()                                     <co id="menu.separator"/>
 
 reset = QAction('Reset', menu)
-reset.setEnabled(False)                                 <<co id="menu.reset"/>
+reset.setEnabled(False)                                 <co id="menu.reset"/>
 reset.triggered.connect(resetGreta)
 menu.addAction(reset)
                 </programlisting>
@@ -4119,5 +4119,292 @@ class OutputManager(QTabWidget):
         </para>
     </refsect1>
 </refentry>
-<!-- don't for get to document OutputWindow. -->
+<refentry>
+    <refmeta>
+        <refentrytitle>OutputWindow</refentrytitle>
+        <manvolnum>3pyreadoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>OutputWindow</refname>
+        <refpurpose>A simple to use output window</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv><programlisting>
+from nscldaq.OutputWindow import OutputWindow
+
+class OutputWindow(QTextEdit):
+    
+    newText = pyqtSignal(str)
+        
+    
+    def append(self, text: str) -&gt; None:
+        
+    
+    def setLimit(self, paras : int) -&gt; None:
+        
+        
+    </programlisting></refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            This class provides an output only <classname>QTextEdit</classname> with
+            a simpllified interface.  The <classname>OutputWindow</classname> provides
+            the <literal>newText</literal> signal which is emitted when <methodname>append</methodname>
+            is used to append new output to the window.  The slot for this signal is passed the
+            text that was appended.  Output to <classname>OutputWindow</classname> can contain any of the 
+            HTML tags supported by Qt6
+        </para>
+    </refsect1>
+    <refsect1>
+        <title>METHODS</title>
+        <para>
+            This is derived from <classname>QTextEdit</classname> so all methods of that
+            class are available.  The simplified interface should suffice for most
+            uses, however.
+        </para>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>append</methodname>
+                        <methodparam><type /><parameter>text : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Append the <parameter>text</parameter> to the window.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>setLimit</methodname>
+                       <methodparam><type /><parameter>paras : int</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Limits the number of <firstterm>block</firstterm> that can be
+                            retained in the history of the window to <parameter>paras</parameter>.
+                            In the context of this widget, it's not that clear what a block is, however
+                            I think it's actually close to a paragraph of text (paragraphs ended by a blank line).
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+</refentry>
+<refentry>
+    <refmeta>
+        <refentrytitle>SSHProcess</refentrytitle>
+        <manvolnum>3pyreadoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>SSHProcess</refname>
+        <refpurpose>Run processes in remote systems.</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+from nscldaq.readoutgui.pySSHProcess import SSHProcess
+
+class SSHProcess(QProcess):
+    
+        
+    def runRemote(self, remote : str, command : str) -> str:
+        ...    
+    def spawnRemote(self, remote : str, command : str) -> None:
+        ...
+    
+    def ReadAll(self) -> str:
+        ...
+
+    def ReadLine(self) -> str:
+        ...
+        
+    def Write(self, msg : str) -> int:
+        ...
+
+    def WriteLine(self, msg : str) -> int:
+        ...
+
+
+        </programlisting>
+    </refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+            <para>
+                Runs a proces in a remote system over SSH.  To do this requires that the
+                remote system have our public keys installed in ~/.ssh/authorized_keys
+                so that it is not necessary to provide a password to do the login.
+            </para>
+            <para>    
+                Some Definitions:
+            </para>
+            <variablelist>
+                <varlistentry>
+                        <term>Host </term>
+                        <listitem>
+                            <para>
+                                The host/system that creates this object
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term>Remote</term>
+                        <listitem>
+                            <para>
+                                The system in which the program will be run.
+                            </para>
+                        </listitem>
+                </varlistentry>
+            </variablelist>
+            <para>
+                If the Host is running a containerized environment, we attempt to 
+                duplicate this environment in the Remote system.  This requires some help,
+                as the information available about the container environment is not sufficient
+                to restore the bind points.  The bind point targets are available in 
+                <literal>APPTAINER_BIND</literal>
+                , but the sources of each target are not...and typically, in our
+                environment some arbitrary tree gets bound to /usr/opt.  That help comes in the form
+                of a file <filename>~/.singularity_bindpoints</filename>.  This is overidden by the environment
+                variable <literal>CONTAINER_BINDINGS</literal> if defined.
+            </para>
+            <para>
+                <filename>~/.singulazrity_bindpoints</filename> contains bindings one per line while
+                <literal>CONTAINER_BINDINGS</literal> contains a string that is suitable for the 
+                <option>--bind</option> option.
+            </para>    
+            <para>
+                We assume that the Host is running Apptainer but the remote could be running either
+                Apptainer or singularity.
+                Therefore, the container is started in the remote with
+                <command>singularity exec</command> rather than the more modern 
+                <command>>apptainer exec</command>.
+            </para>
+            <para>
+                Key points:
+            </para>
+            <itemizedlist>
+                <listitem>
+                    <para>
+                        We derive from QProcess, its signals should be used to know when to read
+                        the stdout/stderr of the process.       
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        We configure the QProcess to a merged output so the stdout and stderr
+                        are availble on as common QIODevice.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        The cwd of the remote is set to the same as ours -- the assumption is a unified
+                        file system between Host and Remote.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        <command>bash -lc</command> is run as the shell containing the program.
+                    </para>
+                </listitem>
+            </itemizedlist>
+            <para>    
+                Note in constructing commands, the caller is responsible for appropriate quoting
+                of the command and the command will be executed in a shell (in the container
+                if appropriate).
+            </para>
+    </refsect1>
+    <refsect1>
+        <title>METHODS</title>
+        <para>
+            We omit the constructor from the documentation. Since this is a <classname>QProcess</classname>
+            an optional <parameter>parent</parameter>, which can be an <classname>QObject</classname> parameter
+            is accepted.
+        </para>
+        <para>
+            Because this is a direct derivation of <classname>QProcess</classname> all of the 
+            methods and signals/slots are available to it.
+        </para>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type/> <methodname>runRemote</methodname>
+                        <methodparam><type /><parameter>remote : str</parameter></methodparam>
+                        <methodparam><type /><parameter>command : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Runs the <parameter>command</parameter> in the <parameter>remote</parameter> host.
+                            This method will block until the command exits. The merged standard output/error
+                            will be returned as an <type>str</type> by the methods.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>spawnRemote</methodname>
+                        <methodparam><type /><parameter>remote : str</parameter></methodparam>
+                        <methodparam><type /><parameter>command : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Same as <methodname>runREmote</methodname>, however the method returns
+                            immediately. It's up to the caller to handle I/O to/from the process
+                            and to handle the process, usually by connecting <classname>QProcess</classname>'s     
+                            <literal>finished</literal> signal e.g.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>ReadAll</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This is a convenience method to eliminate the need for dealing with
+                            the fact that I/O in Qt usually deals with <classname>QByteArray</classname>
+                            objects.  All pending input are read from the process and convertd to a 
+                            <type>str</type>, via utf-8 encoding, before being returned to the caller.  Note that if there
+                            is no pending input, <literal>None</literal> will be returned.  You can use the
+                            <literal>readyReadStandardError</literal> signal to know when to issue this method.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>ReadLine</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Same as <methodname>ReadAll</methodname>, however only a line is read.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>Write</methodname>
+                       <methodparam><type /><parameter>msg : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Writes <parameter>msg</parameter> to the process's standard input.  Again, this
+                            is a convenience method that does all the conversion of <type>str</type> to 
+                            <classname>QByteArray</classname> for you.  The integer number f bytes written is 
+                            returned.  Note that since <parameter>msg</parameter> could containe utf-8 multibyte characters
+                            this may not be the same as <literal>len(msg)</literal>.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>WriteLine</methodname>
+                        <methodparam><type /><parameter>msg : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Same as <methodname>Write</methodname> but a newline is appended to 
+                            <parameter>msg</parameter> before it is written.
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+</refentry>
 <!-- /manpage -->
