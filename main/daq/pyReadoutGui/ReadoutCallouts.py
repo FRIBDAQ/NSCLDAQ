@@ -65,7 +65,7 @@ class pyReadoutExtension:
         For example:
             from nscldaq.readoutgui.ReadoutCallouts import pyReadoutExtension, ExtensionManager
             
-            class myExtension(pyReadoutExtension:
+            class myExtension(pyReadoutExtension):
             ....  
             
             # At the module global level
