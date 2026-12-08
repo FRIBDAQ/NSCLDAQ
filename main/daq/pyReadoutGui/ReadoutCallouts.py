@@ -63,7 +63,7 @@ class pyReadoutExtension:
         - The module it is in must intantiate it and invoke the CalloutExtensionManager singleton's 
           addExtension method 
         For example:
-            from nscldaq.readoutgui.ReadoutCallouts import pyReadoutExtension, ExtensionManager
+            from nscldaq.readoutgui.ReadoutCallouts import pyReadoutExtension, CalloutExtensionManager
             
             class myExtension(pyReadoutExtension):
             ....  

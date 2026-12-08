@@ -4407,4 +4407,347 @@ class SSHProcess(QProcess):
         </variablelist>
     </refsect1>
 </refentry>
+<refentry>
+    <refmeta>
+        <refentrytitle>ReadoutCallouts</refentrytitle>
+        <manvolnum>3pyreadoutgui</manvolnum>
+    <refmeta>
+    <refnamediv>
+        <refname>ReadoutCallouts</refname>
+        <refpurpose>Module providing ReadoutCallouts extensibilit</refpurpose>
+    </refnamediv>
+    <refnamediv>
+        <refname>pyRedaoutExtension</refname>
+        <refpurpose>Class providing ReadoutCallouts like extensions.
+    </refnamediv>
+    <refnamediv>
+        <refname>CalloutExtensionManager</refname>
+        <refpurpose>Singleton that invokes the callouts</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+from nscldaq.readoutgui.ReadoutCallouts import pyReadoutExtension, CalloutExtensionManager
+
+class pyReadoutExtension:
+    def onRegistered(self) -&gt; None:
+        
+        pass
+    
+    def onAboutToStart(self) -&gt; None:
+        
+        pass
+    
+    def onStarted(self) -&gt; None:
+        
+        pass
+    
+    def onBeginning(self, run : int, title : str, isRecording: bool) -&gt; None:
+        
+        pass
+    
+    def onBegun(self, run : int, title : str, isRecording: bool) -&gt; None:
+        
+        pass
+
+    def onEnding(self) -&gt; None:
+        
+        pass
+    
+    def onEnded(self) -&gt; None:
+        
+        pass
+
+    def onPausing(self) -&gt; None:
+        
+        pass
+    
+    def onPaused(self) -&gt; None:
+        
+        pass
+    
+    def onResuming(self) -&gt; None:
+                pass
+        
+    def onResumed(self) -&gt; None:
+        
+        pass
+
+    def onShuttingDown(self) -&gt; None:
+        
+        pass
+
+    def onShutdown(self) -&gt; None:
+
+        pass
+        
+        
+class CalloutExtensionManager:
+    
+    @classmethod
+    def instance(cls) -&gt; Self:
+        ...
+        
+    def addExtension(self, extension : pyReadoutExtension) -&gt; None:
+        ...
+    
+        </programlisting>
+    </refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            What this module provides:
+            <itemizedlist>
+                <listitem>
+                    <para>
+                        A base class that can be used to write simple extensions that execute code on state changes.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        A mechanism to register those extensions so they get called.
+                    </para>
+                </listitem>
+            </itemizedlist>
+        </para>
+        <para>
+            There are two differences between how this works and the <command>ReadoutShell</command>
+            Tcl script operates:
+        </para>
+        <orderedlist>
+            <listitem>
+                <para>
+                    You can have a many <classname>pyReadoutExtension</classname> derived objects
+                    registered as you want.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    These extensions are aware of state change starts as well as state change completions
+                    so you have a lot more control over when your extension code is executed.
+                </para>
+            </listitem>
+        </orderedlist>
+        <para>
+            In practice, you use this module by deriving your own class from <classname>pyReadoutExtension</classname>
+            and registering an instance of that class with the <classname>CalloutExtensionManager</classname>.
+            In the <command>pyReadoutGUi</command> there are two ways to get your code incorporated into 
+            that program:
+        </para>
+        <orderedlist>
+            <listitem>
+                <para>
+                    <filename>readoutguiinit.py</filename> is loaded by the <command>pyReadoutGui</command>
+                    command when it starts.  You can incorporate your code directly in that file or, more cleanly, it is 
+                    recommended that file import that code from a centralized location so that it can be shared from
+                    experiment to experiment.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    Less convienient is to load it using the <command>pyReadoutGUi</command> 
+                    <guimenu>file</guimenu>&rarr;<guimenuitem>Load...</guimenuitem> to load the source file.  This, however is not
+                    remembered from run to run.  It may, however, be useful for testing.
+                </para>
+            </listitem>
+        </orderedlist>
+        
+    </refsect1>
+    <refsect1>
+        <title><classname>pyReadoutExtension</classname>
+        <para>
+            This is a base class which you should extend to make your actual extension.  Note that all
+            methods of this base class are implemented to do nothing so you  only have to 
+            implement the methods for which you actually want to do something.
+        </para>
+        <para>
+            Just creating a derived class is the first step of.  You must also regsiter that class
+            with the <classname>ExtensionManager</classname>.  THe code fragment below shows this.
+
+        </para>
+        <example>
+            <title>Using a <classname>pyReadoutExtension</classname></title>
+            <programlisting>
+from nscldaq.readoutgui.ReadoutCallouts import pyReadoutExtension,CalloutExtensionManager
+
+class myExtension(pyReadoutExtension):
+    # ....  implement the methods you want here....
+
+# At the module global level
+
+extensionInstance = myExtension()
+CalloutExtensionManager.instance().addExtension(extensionInstance)    
+            </programlisting>
+        </example>
+        <refsect2>
+            <title><classname>pyReadoutExtension</classname> Methods</title>
+            <para>
+                The methods below are called by the <classname>CalloutExtensionManager</classname>
+                singleton.  These methods come  pairs. The methods named <literal>onAboutTo....</literal>
+                are called as a state transition is starting. Those named <literal>onxxx(pastTense)</literal>
+                are called when a state transition has completed.
+            </para>
+            <variablelist>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                            <type /><methodnbame>onRegistered</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Called when the extension object is registered with the
+                                <classname>CalloutExtensionManager</classname> singleton.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /> <methodname>onAboutToSTart</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Called when the system is about to transition from 
+                                <literal>Not Ready</literal> to <literal>Starting</literal>
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                            <type /><methodname>onStarted</methodname>
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Called when the transition to <literal>Halted</literal> from
+                                <literal>Starting</literal> has completed.  The transitino
+                                from <literal>Starting</literal> to <literal>Halted</literal> is
+                                actionless.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>onBeginning</methodname>
+                           <methodparam><type /><parameter>run : int</parameter></methodparam>
+                           <methodparam><type /><parameter>title : str</parameter></methodparam>
+                           <methodparam><type /><parameter>isRecording : bool</parameter></methodparam>
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Called when the state transition from <literal>Halted</literal> to
+                                <literal>Active</literal> begins.  <paramter>run</paramter> is
+                                the run number, <parameter>title</parameter> the run title and
+                                <parameter>isRecording</parameter> is <literal>True</literal>
+                                if the recording checkbox is checked.  This last, I'm being a bit careful about.
+                                It is possible to start a run with that checkbox checked
+                                and no enabled event loggers defined.  The <command>pyReadoutGUi</command>
+                                will pop up a message if you do so, but the state transition
+                                will occur and <parameter>isRecording</parameter> will claim
+                                event recording is active.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodysnopsis language='python'>
+                            <type /><methodname>onBegun</methodname>
+                            <methodparam><type /><parameter>run : int</parameter></methodparam>
+                           <methodparam><type /><parameter>title : str</parameter></methodparam>
+                           <methodparam><type /><parameter>isRecording : bool</parameter></methodparam>
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Same as <methodname>onBeginning</methodname> but called after the state
+                                has transitioned to <literal>Active</literal> and, presumably data takin has 
+                                begun.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynosis language='python'>
+                            <type /><methodname>onEnding</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                 Called when the state transition to <literal>Halted</literal> from either
+                                 <literal>Active</literal> or <literal>Paused</literal> starts.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynosis language='python'>
+                            <type /><methodname>onEnded</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Same as <methodname>onEnding</methodname> but called after the
+                                transition completed.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>onPausing</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Called when a state transition from <literal>Active</literal>
+                                to <literal>Paused</literal> has begun.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>onPausing</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Same as <methodname>onPausing</methodname> but called when 
+                                the transition has completed.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>onResuming</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Called when a state transition from <literal>Paused</literal> to 
+                                <literal>Active</literal> is started.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>onResumed</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Same as <methodname>onResuming</methodname> but the transition
+                                completed.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>onShuttingDown</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Called when the system has started to transition to <literal>Not Ready</literal>
+                                from any state.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>onShutDown</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Called when the system has finished shutting down.
+                            </para>
+                        </listitem>
+                </varlistentry>
+            </variablelist>
+        </refsect2>
+    </refsect1>
+</refentry>
 <!-- /manpage -->
