@@ -1421,10 +1421,10 @@ from nscldaq.readoutgui.StateSaveRestore import Serializer, SerializationManager
 from nscldaq.readoutgui.ReadoutGuiView import mainWindow
 
 class MySerializer(Serializer):                             <co id='config.serializer' />
-    def serialize(self, destination: io.TextIOBase) -> None:
+    def serialize(self, destination: io.TextIOBase) -&gt; None:
         print('ExperimentTitle = "S800 charge exchange"', file= destination) <co id="config.serialize"/>
 
-    def deserialize(self, restored : types.ModuleType) -> None:
+    def deserialize(self, restored : types.ModuleType) -&gt; None:
         try:
             title = restored.ExperimentTitle               <co id="config.deserialize"/>
             
@@ -1563,7 +1563,7 @@ class PeriodicMessage:                                      <co id="ow.class"/>
         self._timer.timeout.connect(self._tick)
         self._timer.start()
 
-    def _tick(self) -> None:
+    def _tick(self) -&gt; None:
         self._elapsed += 1
         self._mytab.append(f'{self._elapsed} seconds since we started')  <co id="os.append"/>
         if self._elapsed % 60 == 0:
@@ -3753,7 +3753,7 @@ class DataSource(QObject, metaclass=QObjectABCMeta):
                     <type /><methodname>configure</methodname>
                     <methodparam><type /><parameter>name : str</parameter></methodparam>
                     <methodparam><type /><parameter>value: object</parameter></methodparam>
-                    </methodsynopsis>></term>
+                    </methodsynopsis></term>
                     <listitem>
                         <para>
                             THis method configures one configuration item in the configuration dict.
@@ -4206,21 +4206,21 @@ from nscldaq.readoutgui.pySSHProcess import SSHProcess
 class SSHProcess(QProcess):
     
         
-    def runRemote(self, remote : str, command : str) -> str:
+    def runRemote(self, remote : str, command : str) -&gt; str:
         ...    
-    def spawnRemote(self, remote : str, command : str) -> None:
+    def spawnRemote(self, remote : str, command : str) -&gt; None:
         ...
     
-    def ReadAll(self) -> str:
+    def ReadAll(self) -&gt; str:
         ...
 
-    def ReadLine(self) -> str:
+    def ReadLine(self) -&gt; str:
         ...
         
-    def Write(self, msg : str) -> int:
+    def Write(self, msg : str) -&gt; int:
         ...
 
-    def WriteLine(self, msg : str) -> int:
+    def WriteLine(self, msg : str) -&gt; int:
         ...
 
 
@@ -4275,7 +4275,7 @@ class SSHProcess(QProcess):
                 Apptainer or singularity.
                 Therefore, the container is started in the remote with
                 <command>singularity exec</command> rather than the more modern 
-                <command>>apptainer exec</command>.
+                <command>apptainer exec</command>.
             </para>
             <para>
                 Key points:
@@ -4411,14 +4411,14 @@ class SSHProcess(QProcess):
     <refmeta>
         <refentrytitle>ReadoutCallouts</refentrytitle>
         <manvolnum>3pyreadoutgui</manvolnum>
-    <refmeta>
+    </refmeta>
     <refnamediv>
         <refname>ReadoutCallouts</refname>
-        <refpurpose>Module providing ReadoutCallouts extensibilit</refpurpose>
+        <refpurpose>Module providing ReadoutCallouts extensibility</refpurpose>
     </refnamediv>
     <refnamediv>
-        <refname>pyRedaoutExtension</refname>
-        <refpurpose>Class providing ReadoutCallouts like extensions.
+        <refname>pyReadoutExtension</refname>
+        <refpurpose>Class providing ReadoutCallouts like extensions.</refpurpose>
     </refnamediv>
     <refnamediv>
         <refname>CalloutExtensionManager</refname>
@@ -4553,7 +4553,7 @@ class CalloutExtensionManager:
         
     </refsect1>
     <refsect1>
-        <title><classname>pyReadoutExtension</classname>
+        <title><classname>pyReadoutExtension</classname></title>
         <para>
             This is a base class which you should extend to make your actual extension.  Note that all
             methods of this base class are implemented to do nothing so you  only have to 
@@ -4589,7 +4589,7 @@ CalloutExtensionManager.instance().addExtension(extensionInstance)
             <variablelist>
                 <varlistentry>
                         <term><methodsynopsis language='python'>
-                            <type /><methodnbame>onRegistered</methodname><void />
+                            <type /><methodname>onRegistered</methodname><void />
                         </methodsynopsis></term>
                         <listitem>
                             <para>
@@ -4632,7 +4632,7 @@ CalloutExtensionManager.instance().addExtension(extensionInstance)
                         <listitem>
                             <para>
                                 Called when the state transition from <literal>Halted</literal> to
-                                <literal>Active</literal> begins.  <paramter>run</paramter> is
+                                <literal>Active</literal> begins.  <parameter>run</parameter> is
                                 the run number, <parameter>title</parameter> the run title and
                                 <parameter>isRecording</parameter> is <literal>True</literal>
                                 if the recording checkbox is checked.  This last, I'm being a bit careful about.
@@ -4645,7 +4645,7 @@ CalloutExtensionManager.instance().addExtension(extensionInstance)
                         </listitem>
                 </varlistentry>
                 <varlistentry>
-                        <term><methodysnopsis language='python'>
+                        <term><methodsynopsis language='python'>
                             <type /><methodname>onBegun</methodname>
                             <methodparam><type /><parameter>run : int</parameter></methodparam>
                            <methodparam><type /><parameter>title : str</parameter></methodparam>
@@ -4660,7 +4660,7 @@ CalloutExtensionManager.instance().addExtension(extensionInstance)
                         </listitem>
                 </varlistentry>
                 <varlistentry>
-                        <term><methodsynosis language='python'>
+                        <term><methodsynopsis language='python'>
                             <type /><methodname>onEnding</methodname><void />
                         </methodsynopsis></term>
                         <listitem>
@@ -4671,7 +4671,7 @@ CalloutExtensionManager.instance().addExtension(extensionInstance)
                         </listitem>
                 </varlistentry>
                 <varlistentry>
-                        <term><methodsynosis language='python'>
+                        <term><methodsynopsis language='python'>
                             <type /><methodname>onEnded</methodname><void />
                         </methodsynopsis></term>
                         <listitem>
@@ -4743,6 +4743,548 @@ CalloutExtensionManager.instance().addExtension(extensionInstance)
                         <listitem>
                             <para>
                                 Called when the system has finished shutting down.
+                            </para>
+                        </listitem>
+                </varlistentry>
+            </variablelist>
+        </refsect2>
+    </refsect1>
+    <refsect1>
+        <title><classname>CalloutExtensionManager</classname></title>
+        <para>
+            The <classname>CalloutExtensionManager</classname> maintains a list of 
+            objects from classes derived from <classname>pyReadoutExtension</classname>.
+            It connects to the state machine's signals for state changes and, when its
+            slots are called, determines the appropriate methods to call and calls them for
+            each <classname>pyReadoutExtension</classname> that was registered.
+        </para>
+        <para>
+            The extension objects are called in the order in which they were registered.
+        </para>
+            <refsect2>
+            <title><classname>CalloutExtensionManager</classname> METHODS</title>
+            <para>
+                Note that this class is a singleton.  If you directly construct it, a
+                <classname>RuntimeError</classname> is raised.  Use the class level
+                <methodname>instance</methodname> to get the singleton instance instead.
+            </para>
+            <variablelist>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                            <type /><methodname>instance</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Returns the a reference to the singleton instance of the class.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                        <type/> <methodname>addExtension</methodname>
+                        <methodparam><type /><parameter>extension : pyReadoutExtension</parameter></methodparam>
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Places an instance of an extension into the manager. Once this is done its
+                                <methodname>onRegistered</methodname> is invoked and, as state transitions occur,
+                                appropriate methods.
+                            </para>
+                        </listitem>
+                </varlistentry>
+            </variablelist>
+        </refsect2>
+    </refsect1>
+    <refsect1>
+        <title>EXAMPLE</title>
+        <example>
+            <title>A sample <classname>pyReadoutExtension</classname></title>
+            <programlisting>
+from nscldaq.readoutgui.ReadoutCallouts import (
+    pyReadoutExtension,
+    CalloutExtensionManager
+    )
+
+
+class MyExtension(pyReadoutExtension):
+    def onRegistered(self) -&gt; None:
+        print('Registered with the manager')
+
+    def onBeginning(self, run : int, title: str, isRecording: bool) -&gt; None:
+        print(f'Beginning run {run} title: "{title}"')
+        if isRecording:
+            print('Data will be recorded to all enabled loggers')
+
+    def onBegun(self, run : int, title: str, isRecording: bool) -&gt; None:
+        print('Taking data')
+
+
+
+CalloutExtensionManager.instance().addExtension(MyExtension())            
+            </programlisting>
+        </example>
+        <para>
+            The <methodname>onRegistered</methodname> is called when as the program starts up,
+            when the last line of the example is executed.  <methodname>onBeginning</methodname> is called
+            as a run is starting up and prings some stuff to stdout.  Similarly, <methodname>onBegun</methodname>
+            is called when the run is fully started and taking data.
+        </para>
+    </refsect1>
+</refentry>
+<refentry>
+    <refmeta>
+        <refentrytitle>ReadoutGuiView</refentrytitle>
+        <manvolnum>3pyreadoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>ReadoutGuiCentralWidget</refname>
+        <refpurpose>Central widget of the <command>pyReadoutGui</command> application</refpurpose>
+    </refnamediv>
+    <refnamediv>
+        <refname>ReadoutGuiMainWIndow</refname>
+        <refpurpose>Main window of the <command>PyReadoutGui</command>application</refpurpose>
+    </refnamediv>
+    <refnamediv>
+        <refname>mainWindow</refname>
+        <refpurpose>Function to return the application main window</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+from nscldaq.readoutgui  import (
+    ReadoutGuiCentralWIdget,
+    ReadoutGuiMainWIndow
+    mainWindow
+)
+
+
+class ReadoutGuiCentralWidget(QWidget):
+    
+    
+    def __init__(self, parent : QWidget | None = None):
+        ...
+
+    
+    
+    def RunParameters(self) -&gt; RunParamsView.RunParamsView:
+        ...
+    
+    def StateControls(self) -&gt; StateView.StateButtons:
+        ...
+
+    def RunTimer(self) -&gt; RunTimerView.RunTimerView:
+        ...
+    
+    def Recording(self) -&gt; QCheckBox:
+        ...
+    
+    def Outputs(self) -&gt; OutputManager.OutputManager:
+        ...
+    
+    def Layout(self) -&gt; QVBoxLayout:
+        ...
+        
+    def enslave(self) -&gt; None:
+        ...
+
+    def emancipate(self) -&gt; None:
+        ...
+        
+class ReadoutGuiMainWindow(QMainWindow):
+    
+    fileMenuLoad       = pyqtSignal()
+    fileMenuAddLibrary = pyqtSignal()
+    fileLog            = pyqtSignal()
+    fileDisableLog     = pyqtSignal()
+    fileExit           = pyqtSignal()
+    
+    dsAddSource        = pyqtSignal()
+    dsEditSource       = pyqtSignal()
+    dsDeleteSource     = pyqtSignal()
+    dsListSources      = pyqtSignal()
+    
+    evlogAdd           = pyqtSignal()
+    evlogList          = pyqtSignal()
+    evlogEnable        = pyqtSignal()
+    evlogDelete        = pyqtSignal()
+    
+    slaveConfigure      = pyqtSignal()
+    slaveEnable         = pyqtSignal(bool)
+    
+    evbAdd              = pyqtSignal()
+    evbEdit             = pyqtSignal()
+    evbDelete           = pyqtSignal()
+    
+    
+    outputServerConfigure = pyqtSignal()
+    
+    
+    
+    def __init__(self, parent : QWidget | None = None):
+        ...
+
+    
+    def setStatusMessage(self, msg : str) -&gt; None:
+        ...
+
+    def slaveEnabled(self) -&gt; bool:
+        ...
+    
+    def setSlaveEnabled(self, state : bool) -&gt; None:
+        ...
+        
+        
+        
+def mainWindow() -&gt; ReadoutGuiMainWindow  | None:       
+    ...
+
+        </programlisting>
+    </refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            These two classes are the top level GUI elements of <command>pyReadoutGui</command>.
+            PyQt6 applications are normally composed of a main window that is derived from
+            <classname>QMainWindow</classname> which has all of the elements of the user interface.
+            One of the key elements of <classname>QMainWindow</classname> is a <firstterm>Central Widget</firstterm>.
+            This is the main part of the user in terface.  The main window provide for menus, toolbars, status bars and
+            the centrl widget.
+        </para>
+        <para>
+            In <command>pyReadoutGui</command>, the main window is an instance of the class
+            <classname>ReadoutGuiMainWindow</classname>. The instance of this class that is the
+            applicaitons main window can be gotten by calling <function>mainWIndow</function> defined
+             in this module.  Note that if this is called before the main window has been created (not
+             really possible for <filename>readoutguinit.py</filename> extensions), it returns 
+             <literal>None</literal>
+        </para>
+        <para>
+            The central widget for the main window is an instance of <classname>ReadoutGUiCentralWidget</classname>.
+            Its instance can be gotten by invoking the <methodname>centralWidget</methodname> of the main window e.g.
+            if you know the main window is instantiated: <literal>mainWindow().centralWidget()</literal> is
+            the central widget instance.
+        </para>
+        <para>
+            The remainder of this page will describe first the <classname>ReadoutGuiMainWIndow</classname> class and then
+            the <classname>ReadoutGuiCentralWidget</classname> class.  Presumably by now we don't need to describe
+            <function>mainWindow</function> any further.
+        </para>
+    </refsect1>
+    <refsect1>
+        <title>ReadoutGuiMainWindow</title>
+        <para>
+            This widget will be the central widget of the Readout GUI app.
+            The Central Widget will be a ReadoutGuiCentralWidget.
+            The status bar will have a permanent widget  in which
+            messages can be set (see below).  This is intended to be used
+            for the recorded data satatus.
+        </para>    
+        <para>
+            In addition to the standare <classname>QMainWindow</classname> signals, 
+            each menu item in on the main window emits a signal. Note that these are
+            caught internally by <classname>pyReadoutGui</classname>, however
+            we will document them here in case your extensions want to be informed
+            when  menu items are clicked:
+        </para>
+        <formalpara>
+            <title>File Menu:</title>
+            <para>
+                These signals are emitted from elements of the file menu.
+            </para>
+        </formalpara>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    <literal>fileMenuLoad</literal> when <guimenu>File</guimenu>&rarr;<guimenuitem>Load...</guimenuitem>
+                    is clicked to load a python script.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>fileMenuAddLibrary</literal> when <guimenu>File</guimenu>&rarr;<guimenuitem>Add Library...</guimenuitem>
+                    is clicked to add a directory to the module search path.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>fileLog</literal> when <guimenu>File</guimenu>&rarr;<guimenuitem>Log...</guimenuitem>
+                    is clicked to choose a log file and to start logging
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>fileDisableLog</literal> when <guimenu>File</guimenu>&rarr;<guimenuitem>Disable Logging</guimenuitem>
+                    is clicked to turn off logging.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>fileExit</literal> when <guimenu>File</guimenu>&rarr;<guimenuitem>Exit...</guimenuitem> is clicked
+                    to exit the program.  Note that ther is currently no signal emitted when the user confirms they want to 
+                    exit.
+                </para>
+            </listitem>
+        </itemizedlist>
+        <formalpara>
+            <title>Data Source Menu:</title>
+            <para>
+                These signals are emitted when items in the <guimenu>Data Source</guimenu> are clicked:
+            </para>
+        </formalpara>    
+        <itemizedlist>
+            <listitem>
+                <para>
+                   <literal>dsAddSource</literal>  when <guimenu>Data Source</guimenu>&rarr;<guimenuitem>Add...</guimenuitem>
+                   is clicked to add a new data source to the system.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>dsDeleteSource</literal> when <guimenu>Data Source</guimenu>&rarr;<guimenuitem>Delete...</guimenuitem>
+                    is clicked to remove a data source from the system.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>dsListSources</literal> when <guimenu>Data Source</guimenu>&rarr;<guimenuitem>List</guimenuitem>
+                    is clicked to list the properties of the data sources that have been configured in the system.
+                </para>
+            </listitem>
+        </itemizedlist>
+        <formalpara>
+            <title>Event Log menu:</title>
+            <para>
+                These signals are clicked when items in the <guimenu>Event Loggers</guimenu> menu are clicked.
+            </para>
+        </formalpara>        
+        <itemizedlist>
+            <listitem>
+                <para>
+                    <literal>evlogAdd</literal> when <guimenu>Event Loggers</guimenu>&rarr;<guimenuitem>Add...</guimenuitem>
+                    is clicked to add a new event logger to the system.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>evlogList</literal> when <guimenu>Event Loggers</guimenu>&rarr;<guimenuitem>List...</guimenuitem>
+                    is clickeed to list the event loggers and their properties.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>evlogEnable</literal> when <guimenu>Event Loggers</guimenu>&rarr;<guimenuitem>Enable/Disable...</guimenuitem>
+                    is clicked to enable or disable event loggers that are known to the system.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>evlogDelete</literal> when <guimenu>Event Loggers</guimenu>&rarr;<guimenuitem>Delete...</guimenuitem>
+                    is clicked to delete an event logger from the system.
+                </para>
+            </listitem>
+        </itemizedlist>
+        <formalpara>
+            <title>Enslavement Menu:</title>
+            <para>
+                These signals are emitted when items on the <guimenu>Slave Server</guimenu> are clicked.
+            </para>
+        </formalpara>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    <literal>slaveConfigure</literal> when <guimenu>Slave Server</guimenu>&rarr;<guimenuitem>Configure Slave Server...</guimenuitem>
+                    is clicked to configure the slave server.  
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>slaveConfigure</literal> when <guimenu>Slave Server</guimenu>&rarr;<guimenuitem>Enable Enslavement</guimenuitem>
+                    is toggled to enable or disable the slave server.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>outputServerConfigure</literal> when <guimenu>Slave Server</guimenu>&rarr;<guimenuitem>Configure Output server...</guimenuitem>
+                    has been clicked to configure the outupt relay server.
+                </para>
+            </listitem>
+        </itemizedlist>
+        <formalpara>
+            <title>Event Builder menu:</title>
+            <para>
+                These signals are emitted by items on the <guimenu>Event Builders</guimenu> menu.
+            </para>
+        </formalpara>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    <literal>evbAdd</literal> emitted when <guimenu>Event Builders</guimenu>&rarr;<guimenuitem>Add...</guimenuitem>
+                    is clicked to add a new event buider to the system.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>evbEdit</literal> emitted when <guimenu>Event Builders</guimenu>&rarr;<guimenuitem>Edit...</guimenuitem>
+                    is emitted to edit the definition of an event builder.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>evbDelete</literal> emitted when <guimenu>Event Builders</guimenu>&rarr;<guimenuitem>Delete...</guimenuitem>
+                    is emitted to delete an event builder definition.
+                </para>
+            </listitem>
+        </itemizedlist>
+        <para>
+            Adding user application menus to the system is supported and covered in the tutorial material.  To sketch out the process
+            here, <classname>QMainWindow</classname>.<methodname>menuBar</methodname> returns the 
+            <classname>QMenuBar</classname> associated with the main window and additional menus can be built and added to it.
+        </para>
+        <refsect2>
+            <title><classname>ReadoutGuiMainWindow</classname> METHODS</title>
+            <variablelist>
+                <varlistentry>
+                        <term><methodsynopsis language ='python'>
+                           <type/><methodname>setStatusMessgae</methodname>
+                           <methodparam><type /><parameter>msg : str</parameter></methodparam>
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Writes <parameter>msg</parameter> as a message in the main window's status bar.
+                                The status bar as a permanent <classname>QLabel</classname> widget and the
+                                <parameter>msg</parameter> is set to be the text of that label.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                            <type/><methodname>slaveEnabled</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Returns <literal>True</literal> if the 
+                                <guimenu>Slave Server</guimenu>&rarr;<guimenuitem>Enable enslavement</guimenuitem>
+                                checkbox is checked.  <literal>False</literal> if not.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /> <methodname>setSLaveEnabled</methodname>
+                           <methodparam><type /><parameter>state : bool</parameter></methodparam>
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Sets the state of the <guimenu>Slave Server</guimenu>&rarr;<guimenuitem>Enable enslavement</guimenuitem>
+                                checkbox to checked if <parameter>state</parameter> is <literal>True</literal> and unchecked
+                                if not.
+                            </para>
+                        </listitem>
+                </varlistentry>
+            </variablelist>
+        </refsect2>
+    </refsect1>
+    <refsect1>
+        <title>ReadoutGuiCentralWidget</title>
+        <para>
+            This class is the central widget of the ReadoutGuiView.  It contains the
+            RunParameters, State and Timed, and an OutputManager run controls.  These can be fetched
+            from us via the public methods.  See <literal>ReadoutGuiCentralWidget METHODS</literal>
+            below.   Note that all of the methods and signals of a <classname>QCWidget</classname> are
+            availalbe in addition to the ones documented below.
+        </para>
+        <refsect2>
+            <title><classname>ReadoutGuiCentralWidget</classname> METHODS</title>
+            <para>
+                Most of the methods return elements of the central widget.  These classes have
+                their own man pages.
+            </para>
+            <variablelist>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                            <type /><methodname>RunParameters</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Returns a <classname>RunParamsView.RunParamsView</classname> which
+                                contains the controls for the run parameters like the title or run number.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                            <type /><methodname>StateControls</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Returns a <classname>StateView.StateButtons</classname> that 
+                                has the various buttons used to chane the run state.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                          <type /><methodname>RunTimer</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Returns a <classname>RunTimerView.RunTimerView</classname>
+                                that contains the controls associated with timed runs.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>Recording</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Returns the <classname>QCHeckBox</classname> that is the
+                                recording control.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>Outputs</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Returns the <classname>OutputManager.OutputManager</classname>
+                                that is the tabbed widget containing the output windows.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type/><methodname>Layout</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Returns the widget's layout (synonymous with the <methodname>layout</methodname>)
+                                which is a <classname>QVBoxLayout</classname>
+                                Applications that want to extend the set of widgets in the application, 
+                                can add widgets and layouts to it to do so.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>enslave</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Disables the controls that are normally disabled when the program is enslaved
+                                by another readout gui.
+                            </para>
+                        </listitem>
+                </varlistentry>
+                <varlistentry>
+                        <term><methodsynopsis language='python'>
+                           <type /><methodname>emancipate</methodname><void />
+                        </methodsynopsis></term>
+                        <listitem>
+                            <para>
+                                Re-enables the widgets that are normally disabled when enslaved.
                             </para>
                         </listitem>
                 </varlistentry>
