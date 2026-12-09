@@ -195,7 +195,8 @@ class ReadoutGuiMainWindow(QMainWindow):
             evlogDelete        - Delete event loggers.
         Enslavement Menu:
             slaveConfigure     - Set the configuration of the slave server.
-            slaveEnable
+            slaveEnable        - enable/disable slave server.
+            outputServerConfigure - configure the output server.
         Event builder menu:
             evbAdd            - Define a new event builder.
             evbEdit           - Edit an existing event builder.
