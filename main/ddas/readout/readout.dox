@@ -6,85 +6,187 @@
 
 @section sec_rdo_intro Introduction
 @par
-As of FRIBDAQ 11.4, the DDAS readout framework has been broken into a pair of programs: DDASReadout, which reads blocks of data from the XIA digitizer modules and ddasSort, which accepts those data and sorts them by timestamp. This was done to maximize performance. DDASReadout and ddasSort take advantage of pipeline parallelism to do the sorting in parallel with digitizer readout. If necessary, the ddasSort process can be run on a different node than DDASReadout, making more processing power available.
+As of FRIBDAQ 11.4, the DDAS readout framework has been broken into a pair of 
+programs: DDASReadout, which reads blocks of data from the XIA digitizer 
+modules and ddasSort, which accepts those data and sorts them by timestamp. 
+This was done to maximize performance. DDASReadout and ddasSort take advantage 
+of pipeline parallelism to do the sorting in parallel with digitizer readout. 
+If necessary, the ddasSort process can be run on a different node than 
+DDASReadout, making more processing power available.
 
 @par
-A driver, that looks to the ReadoutGUI like an SSHPipe data source, allows you to treat this pair of programs as if it were a single unified program. The driver program is called ddasReadout (note the lower case 'ddas'). This page describes the ddasReadout program.
+A driver, that looks to the ReadoutGUI like an SSHPipe data source, allows 
+you to treat this pair of programs as if it were a single unified program. 
+The driver program is called ddasReadout (note the lower case 'ddas'). This 
+page describes the ddasReadout program.
 
 @section sec_rdo_features New Features of ddasReadout
 @par
-While the readout process has been simplified greatly, it's still a complex beast and worthy of some documentation. The goals of the rewrite were as follows:
+While the readout process has been simplified greatly, it's still a complex 
+beast and worthy of some documentation. The goals of the rewrite were as 
+follows:
 - Make the logic clearer.
 - Eliminate data copying for bulk data.
 - Eliminate, where possible, dynamic memory management.
 
 @par
-The first of these goals promotes maintainability while the last two promote performance, as profiling of other FRIBDAQ code (specifically eventlog) suggested that performance can be dramatically improved by minimizing those actions.
+The first of these goals promotes maintainability while the last two promote 
+performance, as profiling of other FRIBDAQ code (specifically eventlog) 
+suggested that performance can be dramatically improved by minimizing those 
+actions.
 
 @subsection sec_rdoframework The ddasReadout Framework
 @par
-Logic clarification was done by dividing the actual acquisition code into three classes:
-- CMyEventSegment - Responsible for reading data from the Pixie module FIFO buffers.
-- DDASReadout::HitManager - Responsible for maintaining time ordered hits, indicating when a hit can be emitted and providing that hit.
-- DDASReadout::RawChannel - Data storage for a hit and its properties. The storage can be either locally allocated or provided by a client.
+Logic clarification was done by dividing the actual acquisition code into 
+three classes:
+- CMyEventSegment - Responsible for reading data from the Pixie module FIFO 
+buffers.
+- DDASReadout::HitManager - Responsible for maintaining time ordered hits, 
+indicating when a hit can be emitted and providing that hit.
+- DDASReadout::RawChannel - Data storage for a hit and its properties. The 
+storage can be either locally allocated or provided by a client.
 
 @par
-Zero-copy and reduction of dynamic memory allocation were improved by the following classes:
-- DDASReadout::ReferenceCountedBuffer - Storage that can keep track of the references to it by external objects.
-- DDASReadout::BufferArena - A class that supports re-use of DDASReadout::ReferenceCountedBuffers (e.g. by the sorter).
-- DDASReadout::ZeroCopyHit - A DAQ::DDAS::DDASHit whose data are located in a DDAS::Readout::ReferenceCountedBuffer that came from a DDASReadout::BufferArena.
+Zero-copy and reduction of dynamic memory allocation were improved by the 
+following classes:
+- DDASReadout::ReferenceCountedBuffer - Storage that can keep track of the 
+references to it by external objects.
+- DDASReadout::BufferArena - A class that supports re-use of 
+DDASReadout::ReferenceCountedBuffers (e.g. by the sorter).
+- DDASReadout::ZeroCopyHit - A DAQ::DDAS::DDASHit whose data are located in a 
+DDAS::Readout::ReferenceCountedBuffer that came from a 
+DDASReadout::BufferArena.
 
 @par
-Finally, note that DDASReadout::ZeroCopyHit is derived from DDASReadout::RawChannel. All of these classes with the exception of CMyEventSegment exist within the new DDASReadout namespace. CExperiment, the caller of the CMyEventSegment instance, has been edited to allow its read code to indicate it has more events to provide prior to entering the trigger loop again.
+Finally, note that DDASReadout::ZeroCopyHit is derived from 
+DDASReadout::RawChannel. All of these classes with the exception of 
+CMyEventSegment exist within the new DDASReadout namespace. CExperiment, the 
+caller of the CMyEventSegment instance, has been edited to allow its read code 
+to indicate it has more events to provide prior to entering the trigger loop 
+again.
 
 @section sec_reading The Data Readout Process
 @par
-Let's take a high-level look at how data readout using ddasReadout operates and then drill down into how the pieces it uses function.
+Let's take a high-level look at how data readout using ddasReadout operates 
+and then drill down into how the pieces it uses function.
 
 @subsection sec_rdo_ddasreadout DDASReadout: Read Data From Pixie Modules
 @par
-Reading data from a module requires a call to DDASReadout's `CMyEventSegment::read()` function. This call can happen for two reasons:
-1. It asked to be called because, after emitting a hit, it has more hits to emit.
-2. CMyTrigger indicated that at least one module had data in the FIFO that exceeded the FIFO threshold.
+Reading data from a module requires a call to DDASReadout's 
+`CMyEventSegment::read()` function. This call can happen for two reasons:
+1. It asked to be called because, after emitting a hit, it has more hits to 
+emit.
+2. CMyTrigger indicated that at least one module had data in the FIFO that 
+exceeded the FIFO threshold.
 
 @par
-The first case has priority. We want to emit as many events as possible before reading more data. Data are read from the modules and emitted on a per-module basis by the DDASReadout program into a raw ringbuffer. Each ring item is a collection of (possibly) time-unordered hits coming from a single module.
+The first case has priority. We want to emit as many events as possible before 
+reading more data. Data are read from the modules and emitted on a per-module 
+basis by the DDASReadout program into a raw ringbuffer. Each ring item is a 
+collection of (possibly) time-unordered hits coming from a single module.
 
 @subsection sec_rdo_ddassort ddasSort: Sort and Manage Hit Data
 @par
-The ddasSort program reads data from the DDASReadout's output ringbuffer, time-orders them, and writes them into its own output ringbuffer. Ring items output by ddasSort look like the "old-style" FRIBDAQ 11.3 DDASReadout ring items and can be processed by the FRIBDAQ event builder. The sorter uses a DDASReadout::HitManager member object to manage its data. It asks its hit manager whether it has any hits to emit, and if so, calls the `DDASReadout::HitManager::nextHit()` method to emit the earliest hit it is able to. If there are more hits to emit, the read process will tell the experiment that it has more events it can output without waiting for a new trigger.
+The ddasSort program reads data from the DDASReadout's output ringbuffer, 
+time-orders them, and writes them into its own output ringbuffer. Ring items 
+output by ddasSort look like the "old-style" FRIBDAQ 11.3 DDASReadout ring 
+items and can be processed by the FRIBDAQ event builder. The sorter uses a 
+DDASReadout::HitManager member object to manage its data. It asks its hit 
+manager whether it has any hits to emit, and if so, calls the 
+`DDASReadout::HitManager::nextHit()` method to emit the earliest hit it is 
+able to. If there are more hits to emit, the read process will tell the 
+experiment that it has more events it can output without waiting for a new 
+trigger.
 
 @par
-If the hit manager says there were no hits to emit, we must have been called in response to a trigger by CMyTrigger. In this case, we reset the trigger (a holdover from prior code). The trigger maintains an array of the number of words it saw in each module FIFO, so there is no need to ask it to look again. The hits are then read out, sorted and added to the hit manager which maintains a time-ordered list of hits seen so far. Note that the hit list is a deque of pointers to zero-copy hits. This allows data to be passed around without bulk data copying and for the storage management for malloc/free operations to be done at the module level for both the hits and the buffers which they come from.
+If the hit manager says there were no hits to emit, we must have been called 
+in response to a trigger by CMyTrigger. In this case, we reset the trigger 
+(a holdover from prior code). The trigger maintains an array of the number of 
+words it saw in each module FIFO, so there is no need to ask it to look again. 
+The hits are then read out, sorted and added to the hit manager which 
+maintains a time-ordered list of hits seen so far. Note that the hit list is a 
+deque of pointers to zero-copy hits. This allows data to be passed around 
+without bulk data copying and for the storage management for malloc/free 
+operations to be done at the module level for both the hits and the buffers 
+which they come from.
 
 @par
-In the case where we have emittable hits, logic identical to the code at entry is invoked: emit the hit and ask to be called again if there are still more hits ready to be emitted. Finally if the hit manager says there are no hits to emit, we invoke the base class `reject()` method which results in the event not producing a ring item.
+In the case where we have emittable hits, logic identical to the code at entry 
+is invoked: emit the hit and ask to be called again if there are still more 
+hits ready to be emitted. Finally if the hit manager says there are no hits 
+to emit, we invoke the base class `reject()` method which results in the event 
+not producing a ring item.
 
 @subsection sec_rdo_structures Readout Data Structures
 @par
-Here we provide a bit of background about the data structures used by the ddasReadout programs. The hit manager accumulates sorted hits into a `std::deque<DDASReadout::ZeroCopyHit*>` object. A single ring item merged into this deque consists of hits from one module only. Data from each module separated to improve the performance of the sort.
+Here we provide a bit of background about the data structures used by the 
+ddasReadout programs. The hit manager accumulates sorted hits into a 
+`std::deque<DDASReadout::ZeroCopyHit*>` object. A single ring item merged into 
+this deque consists of hits from one module only. Data from each module 
+separated to improve the performance of the sort.
 
 @par
-The most complicated bits of code for handling data are in the hit manager itself, specifically in trying to find efficient ways to maintain the hits sorted by time. This code is all triggered by calls to the `DDASReadout::HitManager::addHits()` method. Here's the sequence of operations:
+The most complicated bits of code for handling data are in the hit manager 
+itself, specifically in trying to find efficient ways to maintain the hits 
+sorted by time. This code is all triggered by calls to the 
+`DDASReadout::HitManager::addHits()` method. Here's the sequence of 
+operations:
 - A deque of hits from a digitizer module is sorted.
 - The sorted hit deque is merged into the existing sorted hit queue.
 
 @par
-Why operate on a single module of data at a time? Good sort algorithms (e.g. the `std::sort()` algorithm used by the hit manager) run on order \f$O(n \log n)\f$ performance for sorting \f$n\f$ elements (\f$\log\f$ here means the binary logarithm \f$\log_2\f$). Suppose we have 5 modules each with \f$n\f$ hits. Sorting them all at once gives performance \f$O(5n \log 5n) = O(5n \log n + \log 5)\f$. Sorting them individually gives performance \f$O(5n \log n)\f$, where that extra term is no longer present. Since we do _a lot_ of sorting and merging it's worth it.
+Why operate on a single module of data at a time? Good sort algorithms 
+(e.g. the `std::sort()` algorithm used by the hit manager) have 
+\f$O(n \log n)\f$ comparison complexity for sorting \f$n\f$ elements (\f$\log\f$ here 
+means the binary logarithm \f$\log_2\f$). Suppose we have \f$M\f$ modules each 
+with \f$n\f$ hits. Sorting all \f$Mn\f$ hits at once requires 
+\f$O(Mn \log Mn) = O(Mn \log n + Mn \log M)\f$ comparisons; sorting them 
+individually requires \f$O(Mn \log n)\f$. A rough comparison suggests a savings 
+of \f$Mn \log M\f$ comparisons. Since we do _a lot_ of sorting and merging 
+it's worth it.
 
 @par
-After sorting, the sorted deque must be merged with the existing sorted hit queue. Merging two sorted lists is an \f$O(n+m)\f$ problem where \f$n\f$ and \f$m\f$ are the number of elements in each list. The time windows typically ensure that the number of existing hits is much larger than the number of new hits. The final merge must consider a few cases:
-1. There are no existing hits. The new sorted hits becomes the existing hit list.
-2. If the latest (largest) timestamp of the new hits occurs earlier than (is less than) the earliest (smallest) timestamp of the existing hits, prepend the new hits to the existing hits.
-3. If the latest timestamp of the new hits occurs later than the earliest timestamp of the existing hits, a reduced merge/append approach is taken. First, the new hits are appended to the queue of existing hits. We search backwards in the existing hit list until we reach the first element or we come to an element whose timestamp is less than the earliest new hit timestamp. That subset of the hit list is merged using a `std::inplace_merge().`
+After sorting, the sorted deque must be merged with the existing sorted hit 
+queue. Merging two sorted lists containing \f$m\f$ and \f$n\f$ elements is 
+an \f$O(m + n)\f$ problem. The time windows typically ensure that the number 
+of existing hits is much larger than the number of new hits. The final merge 
+must consider a few cases:
+1. There are no existing hits. The new sorted hits becomes the existing hit 
+list.
+2. If the latest (largest) timestamp of the new hits occurs earlier than 
+(is less than) the earliest (smallest) timestamp of the existing hits, 
+prepend the new hits to the existing hits.
+3. If the latest timestamp of the new hits occurs later than the earliest 
+timestamp of the existing hits, a reduced merge/append approach is taken. 
+First, the new hits are appended to the queue of existing hits. We search 
+backwards in the existing hit list until we reach the first element or we 
+come to an element whose timestamp is less than the earliest new hit timestamp. 
+That subset of the hit list is merged using a `std::inplace_merge()` which is
+at worst \f$O(k \log k)\f$ where \f$k\f$ is the total size of the ranges being
+merged. It can be linear when sufficient temporary memory is available.
 
 @par
-The end of run is one final complication. At the end of a run, in general, the hit manager will have a set of un-flushed hits. The DDASReadout program replaces the "end" command to handle this case. The end command stops data taking in the Pixie modules and puts the hit manager into flush mode, where it will emit all of its hits regardless of the sort window.
+The end of run is one final complication. At the end of a run, in general, 
+the hit manager will have a set of un-flushed hits. The DDASReadout program 
+replaces the "end" command to handle this case. The end command stops data 
+taking in the Pixie modules and puts the hit manager into flush mode, where 
+it will emit all of its hits regardless of the sort window.
 
 @par
-One last comment on container choices: `std::deque` vs `std::list`. Both of these containers have suitable access patterns, however the implementation of `std::deque` results in fewer dynamic memory allocations. A `std::list` is a doubly linked list of nodes. Each node has a payload containing the data at that point in the list. Each list element, therefore requires that the node be allocated and each list element removal requires that node be deleted.
+One last comment on container choices: `std::deque` vs `std::list`. Both of 
+these containers have suitable access patterns, however the implementation 
+of `std::deque` results in fewer dynamic memory allocations. A `std::list` 
+is a doubly linked list of nodes. Each node has a payload containing the data 
+at that point in the list. Each list element, therefore requires that the node 
+be allocated and each list element removal requires that node be deleted.
 
 @par
-An `std::deque` is implemented as a set of fixed length arrays and a pointer array to the beginning and end of each array. Each array contains several deque nodes. Therefore memory allocation/free is substantially less granular. Memory for a deque is only freed when the deque is destroyed and only allocated when pushing a new item on the front or back overflows the array of nodes at the front or back of the deque. Therefore, in general, deques are used rather than lists for the 'lists' of hits.
+An `std::deque` is implemented as a set of fixed length arrays and a pointer 
+array to the beginning and end of each array. Each array contains several 
+deque nodes. Therefore memory allocation/free is substantially less granular. 
+Memory for a deque is only freed when the deque is destroyed and only 
+llocated when pushing a new item on the front or back overflows the array of 
+nodes at the front or back of the deque. Therefore, in general, deques are 
+used rather than lists for the 'lists' of hits.
 
 */
