@@ -141,7 +141,7 @@ Why operate on a single module of data at a time? Good sort algorithms
 means the binary logarithm \f$\log_2\f$). Suppose we have \f$M\f$ modules each 
 with \f$n\f$ hits. Sorting all \f$Mn\f$ hits at once requires 
 \f$O(Mn \log Mn) = O(Mn \log n + Mn \log M)\f$ comparisons; sorting them 
-individually requires \f$O(Mn \log n)\f$. A rough comparison suggests a savings 
+individually requires \f$O(Mn \log n)\f$. A rough estimate suggests a savings 
 of \f$Mn \log M\f$ comparisons. Since we do _a lot_ of sorting and merging 
 it's worth it.
 
