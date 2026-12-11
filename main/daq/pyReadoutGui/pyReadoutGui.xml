@@ -5292,4 +5292,639 @@ def mainWindow() -&gt; ReadoutGuiMainWindow  | None:
         </refsect2>
     </refsect1>
 </refentry>
+<refentry>
+    <refmeta>
+        <refentrytitle>RunParamsView</refentrytitle>
+        <manvolnum>3pyreadoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>RunParamsView</refname>
+        <refpurpose>Controls for the run parameters</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+from nscldaq.readoutgui.RunParamsView import RunParamsView
+
+class RunParamsView(QWidget):
+    
+    def __init__(self, parent : QWidget | None = None) :
+        ...    
+    
+    def title(self) -&gt; str:
+        ...
+    
+    def setTitle(self, newTitle: str) -&gt; None:
+        ...
+        
+    def run(self) -&gt; int:
+        ...
+
+    def setRun(self, newRun : int) -&gt; None:
+        ...
+        
+    
+    def nextRun(self) -&gt; int:
+        ...
+        </programlisting>
+    </refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            This is a <classname>QWidget</classname> that contains the controls that define the
+            paramters of the next run.  Each time a transition is made from 
+            <literal>Halted</literal> to <literal>Active</literal>, these parameters are read
+            and pushed into all data sources that support them. The parameters consist of:
+        </para>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    <literal>Run Number</literal> The number of the run.  At FRIB this must be unique.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>Title</literal> a descriptive run title.
+                </para>
+            </listitem>
+        </itemizedlist>
+    </refsect1>
+    <refsect1>
+        <title>METHODS</title>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='pythyon'>
+                       <type /><methodname>__init__</methodname>
+                       <methodparam><type /><parameter>parent : QWidget | None = None</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            The constructor can take an optional parent widget. In <classname>ReadoutGuiCentralWidget</classname>,
+                            this is the instance of <classname>ReadoutGuiCentralWidget</classname> in which it was placed.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>title</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the text of the title control.  This will be the title of the next run.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>setTitle</methodname>
+                        <methodparam><type /><parameter> newTitle : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Sets the title <classname>QLineEdit</classname> widget to the valud of
+                            <parameter>newTitle</parameter> This allows you to programmatically set the title
+                            of the next run.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>run</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the integer value of the run number <classname>QLineEdit</classname>.  Note that validation
+                            forces this to contain a non-negative integer value.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>setRun</methodname>
+                       <methodparam><type /><parameter>newRun : int</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Sets the contents of the run number <classname>QLineEdit</classname>.  At present, it's the
+                            caller's responsiblility to set a valid run number.  Valid run numbers are
+                            non-negative integers.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>nextRun</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Increments the contents of the run number <classname>QLineEdit</classname>.
+                            The new run number value is returned as an <type>int</type>. 
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+</refentry>
+<refentry>
+    <refmeta>
+        <refentrytitle>RunTimerView</refentrytitle>
+        <manvolnum>3pyreadoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>RunTimerView</refname>
+        <refpurpose>Controls for timed runs.</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+from nscldaq.readoutgui.RunTimerView import RUnTimerView
+
+class RunTimerView(QWidget):
+    end = pyqtSignal()
+    
+    def __init__(self, parent : QWidget | None = None):
+        ...
+    
+    def timed(self) -&gt; bool:
+        ...
+    
+    def setTimed(self, timed : bool ) -&gt; None:
+        ...
+    
+    def plannedDuration(self) -&gt; int:
+        ...
+
+    
+    def setPlannedDuration(self, seconds : int) -&gt; None:
+        ...
+        
+        
+    def duration(self) -&gt; int:
+        ...
+    
+    def start(self) -&gt; None:
+        ...
+        
+    def stop(self) -&gt; None:    
+        ...
+    
+    def resume(self) -&gt; None:
+        ...
+        
+
+        </programlisting>
+    </refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+            <para>
+                Provides a widget for viewing the elapsed run time and
+                controls for doing a timed run.
+            </para>
+            <para>
+                This widget provides a few public slots:
+            </para>
+            <itemizedlist>
+                <listitem>
+                    <para>
+                        <methodname>start</methodname> - Clears the run timer and starts  it
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        <methodname>stop</methodname> - Stops timing the run.
+                    </para>
+                </listitem>
+                <listitem>
+                    <para>
+                        <methodname>resume</methodname> - Starts the run timer without clearing it.
+                    </para>
+                </listitem>
+            </itemizedlist>
+            <para>
+                <classname>RunTimerView</classname> provides the <literal>end</literal> signal which is
+                emitted when the timed run checkbox is checked and the desired elapsed run time has passed.
+            </para>  
+    </refsect1>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>__init__</methodname>
+                       <methodparam><type /><parameter> parent : QWidget | None = None</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            The constructor has an optional <parameter>parent</parameter>  It is normally
+                            the central widget of the main window.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>timed</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns a <type>bool</type> that is <literal>True</literal> if the
+                            timed run checkbox is checked.  If not, <literal>False</literal>
+                            is returned.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>setTimed</methodname>
+                       <methodparam><type /><parameter>timed : bool</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            If <parameter>timed</parameter> is true, the timed checkbox is checked,
+                            otherwise it is unchecked.  If this checkbox is checked when a run starts,
+                            this widget will be used to time the run, ending it when the elapsed run time
+                            runs out.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>plannedDuration</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the integer number of seconds represented by the spinboxes that set
+                            the duration of a timed run.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='pytyhon'>
+                        <type /><methodname>setPlannedDuration</methodname>
+                        <methodparam><type /><parameter>seconds : int</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Sets the number of <parameter>seconds</parameter> that should appear as the planned timed
+                            run duration.  The <parameter>seconds</parameter> duration gets translated into
+                            days, hours, minutes and seconds.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                      <type /><methodname>duration</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the integer number of seconds the elapsed run timer has been
+                            counting.  Normally, this timer is started or resumed when the <literal>Active</literal>
+                            state is fully entered.  
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>start</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This is a slot that is called to clear the elapsed run time and start it counting.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>stop</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This is a slot that is called to stop the elapsed run timer.  THe timer is not
+                            cleared, so the actual elapsed time remains displayed until the next call to
+                            <methodname>start</methodname>
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>resume</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This is a slot that, when called, resumes counting the elapsed run timer
+                            without resetting the elapsed run time.  This is normally called when the
+                            state transitions from <literal>Paused</literal> to <literal>Active</literal>.
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+</refentry>
+<refentry>
+    <refmeta> 
+        <refentrytitle>StateMaching</refentrytitle>
+        <manvolnum>3readoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>ReadoutStateMachine</refname>
+        <refpurpose>The state machine for the experiment</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+from nscldaq.readoutui.StateMachine import (
+    ReadoutStateMachine,
+    StateTransitionException,
+    SingletonViolation,
+    IllegalStateTransition
+)
+
+class StateTransitionException(Exception):
+    
+    ...
+    
+class SingletonViolation(StateTransitionException):
+    
+    ...
+    
+class IllegalStateTransition(StateTransitionException):
+    ...
+    
+
+class ReadoutStateMachine(QObject):
+    
+    precheck = pyqtSignal(str, str)
+    leave    = pyqtSignal(str, str)
+    enter    = pyqtSignal(str, str)
+    failed   = pyqtSignal(str, str)
+    newstate = pyqtSignal(str)
+    
+    
+    def __init__(self, parent : None | QObject = None) :
+        ...
+        
+    def instance() -&gt; Self:
+        
+        ...
+    
+    
+    
+    def state(self) -&gt; str:
+        ...
+
+    
+    def listStates(self) -&gt; list[str]:
+        ...
+
+    def listTransitions(self) -&gt; list[str]:
+        ...
+    
+    
+    def transition(self, to : str) -&gt; None:
+        ...
+    
+    def removePause(self) -&gt; None:
+        ...
+    
+    def failedPrecheck(self) -&gt; None:
+        ...
+
+    def failTransition(self) -&gt; None:
+        ...
+
+        </programlisting>
+    </refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            This module provides the <classname>ReadoutStateMachine</classname> singleton class
+            which manages run state transitions for <command>pyReadoutGui</command>.  In addition, several
+            exception classes are defined which can be raised under various circumstances:
+        </para>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    <classname>StateTransitionException</classname> is the base class for all of these
+                    exceptions.  If you don't care why the state machine raised an exception, you can catch this
+                    and output its string representation to the user.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <classname>SingletonViolation</classname> is the exception that is thrown if a
+                    module other than this attempts to directly construct a <classname>ReadoutStateMachine</classname>.
+                    That class is a singleton and your code should get the singleton instance using the class
+                    method <methodname>instance</methodname> rather than by constructing it.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <classname>IllegalStateTransition</classname> is the exception that is raised if you
+                    invoke the <methodname>transition</methodname> specifying a <parameter>to</parameter>
+                    state that is not currently alowed by the state machine.
+                </para>
+            </listitem>
+        </itemizedlist>
+        <para>
+            The state machine functions by emitting signals which are connected to slots in the rest of the
+            system.  These signals are:
+        </para>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    <literal>precheck(str, str)</literal> Called prior to actually attempting the state 
+                    transition.  The two strings passed to its slots are, respectively, the state being left and
+                    the state being entered. Slots for this signal are supposed to determine if the proposed
+                    state transition is likely to proceed.  If not, they are to invoke the
+                    <methodname>failedPrecheck</methodname> slot and, the transition will be aborted (after all
+                    precheck slots have been invoked).
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>leave(str, str)</literal>, emitted as the state machine is leaving a prior state.
+                    The two parameters are the state being left and the new state being entered. If a slot 
+                    connected to this signal needs to abort the transition, it should invoke the
+                    <methodname>failTransition</methodname> slot and the transition will be aborted
+                    after all the <literal>leave</literal> slots have been called.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>enter(str, str)</literal>, emitted as the state machine is entering the new state.
+                    The parameters are the prior state and the state being entered.  The state transition can still
+                    be aborted by invoking the <methodname>failTransition</methodname> in which case the
+                    state will be rolled back to the prior state.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>failed(str, str)</literal> emitted if the transition was aborted at any of the
+                    three stages (precheck, leaving, entering).  The from and to states are passed to slots
+                    connected to this signal.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>newstate(str)</literal> emitted if all three stages of a transition
+                    (precheck, leaving, entering) succeeded. The parameter passed to slots connected
+                    to this signal is the new state.
+                </para>
+            </listitem>
+        </itemizedlist>
+        <para>
+            The state machine defines the following states and transitions between them:
+        </para>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    <literal>Not Ready</literal> - The system has just been started.  Data sources have not
+                    been started and, therefore, no run can be started.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>Starting</literal> - The system is in the process of booting.  In this state,
+                    data sources are starting and doing their one-time initialization.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>Halted</literal> - The system is ready to start a new run.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>Active</literal> - The system is taking data.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>Paused</literal> - The system is in the middle of a data taking run but
+                    data taking has been temporarily halted.
+                </para>
+            </listitem>
+        </itemizedlist>
+    </refsect1>
+    <refsect1>
+        <title>METHODS</title>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>instance</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the singleton instance (a <classname>ReadoutStateMachine</classname>) of the
+                            state machine.  Direct construction should never be used as it will raise a
+                            <classname>SingletonViolation</classname> exception.  This is a class level method and
+                            therefore can be called via <literal>ReadoutStateMachine.instance()</literal>
+                            See <literal>EXAMPLES</literal> below.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>state</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the name of the current state.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type/> <methodname>listStates</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the list of all states known to the state machine.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>listTransitions</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the list of valid next states. These are the states for
+                            which attempting a call to <methodname>Transition</methodname> won't 
+                            fail with a <classname>IllegalStateTransition</classname> exception.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>transition</methodname>
+                       <methodparam><type /><parameter>to : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Attempt a transition to the state named by <parameter>to</parameter>.
+                            On return, if the transition was successful, the state will match the
+                            <parameter>to</parameter> parameter.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>removePause</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Removes the pause state from the state diagram. This is normally
+                            done because a data source does not support pausing a run.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>failedPrecheck</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This shouild be called by slots connected to the
+                            <literal>precheck</literal> signal if they wish to abort
+                            the transition.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>failTransition</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This shoulid be called by
+                            slots connected to either <literal>enter</literal> or <literal>leave</literal>
+                            to indicate a transition has failed.
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+    <refsect1>
+        <title>BUGS</title>
+        <para>
+            Once the <literal>Paused</literal> state has been removed from the state machine via
+            <methodname>removePause</methodname> it cannot be restored other than by restarting the program
+            in a manner that does not invoke <methodname>removePause</methodname>.  This has consequences
+            if data sources, which removed the <literal>Paused</literal> state are deleted.
+        </para>
+    </refsect1>
+    <refsect1>
+        <title>EXAMPLES</title>
+        <example>
+            <title>Determining if a state transition is legal and doing it if so</title>
+            <programlisting>
+def transitionTo(to :str) -&gt; bool:
+    sm = ReadoutStateMachine.instance()
+    if to in sm.listTransitions():
+        sm.transition(to)
+    
+    return sm.state() == to   # Transition could fail....
+
+
+            </programlisting>
+        </example>
+    </refsect1>
+</refentry>
 <!-- /manpage -->
