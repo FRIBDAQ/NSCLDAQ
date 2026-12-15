@@ -5927,4 +5927,458 @@ def transitionTo(to :str) -&gt; bool:
         </example>
     </refsect1>
 </refentry>
-<!-- /manpage -->
+<refentry>
+    <refmeta>
+        <refentrytitle>State save and restore</refentrytitle>
+        <manvolnum>3readoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>Serializer</refname>
+        <refpurpose>Base class for reading/interpreting serialized configuration</refpurpose>
+    </refnamediv>
+    <refnamediv>
+        <refname>SerializationManager</refname>
+        <refpurpose>Container for serializers</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+from nscldaq.readoutgui.StateSaveRestore import Serializer, SerializationManager
+
+class Serializer(ABC):
+    @abstractmethod
+    def serialize(self, destination : io.TextIOBase) -&gt; None:
+        ...
+
+    @abstractmethod        
+    def deserialize(self, restored : types.ModuleType) -&gt; None:
+        ...
+        
+class SerializationManager:
+    
+    
+    @classmethod
+    def instance(cls) -&gt; Self:
+        ...
+    
+
+    def serialize(self, destination : io.TextIOBase) -&gt; None:
+        ...
+
+    def deserialize(self, module : types.ModuleType) -&gt; None:
+        ...
+
+    def addSerializer(self, serializer : Serializer) -&gt; None:
+        ...
+
+        </programlisting>
+    </refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            This reference page describes the classes involved in the extensible 
+            configuration store/restore system.  Two classes are relevant,
+            an abstract base class <classname>Serializer</classname> which 
+            extensions must write that knows how to write and process
+            the read in configuration, and <classname>SerializationManager</classname> singleton
+            in which instances of concrete subclasses  of <classname>Serializer</classname>
+            are registered.
+        </para>
+        <para>
+            By convention the configuration file is valis Python code.  Normally, this takes the form
+            of variable assignments.  The configuration file is imoprted into the 
+            <command>pyReadoutGui</command> program and serializers are called upon to 
+            restore their configuration from the variable assignments written by 
+            them.  Periodically, the manager calls upon the serializers to update their
+            configuration by contributing to the configuration file.
+        </para>
+    </refsect1>
+    <refsect1>
+        <title> THe <classname>Serializer</classname> abstract base class.</title>
+        <para>
+            Instances of concrete
+            subclasses  are called upon to contribute to the configuration file and, at program stat up,
+            are called upon to pull their configuration out of the imported configuration file3.
+        </para>
+        <para>
+            The methods that must be implemented in this class are:
+        </para>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>serialize</methodname>
+                        <methodparam><type /><parameter>destiniation : io.TextIOBase</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This method is called to contribute configuration information to the
+                            configuration file open on <parameter>destination</parameter>. By convention,
+                            this takes the form of writing one or more veriable assignments.
+                            The contents of the variables written then contain sufficient information to 
+                            restore the configuration.
+                        </para>
+                        <para>
+                            When this method is called, the python script being built into
+                            <parameter>destination</parameter> is at indentation level 0.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>deserialize</methodname>
+                        <methodparam><type /><parameter>module : type.ModuleType</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            This is called after the configuration file has been imported. 
+                            <parameter>module</parameter> is the module object into which the file was imported.
+                            If your <methodname>serialize</methodname> wrote a variable named
+                            <varname>myVariable</varname>, it can therefore be referred to as
+                            <literal>module.myVariable</literal>
+                        </para>
+                        <para>
+                            Note that this method is also expected to reconstruct any objects whose configuraiton
+                            was saved by <methodname>serialize</methodname> based on the values that method
+                            stored.
+                        </para>
+                        <para>
+                            Note that it is normal, the first time <methodname>deserialize</methodname> is called,
+                            for the variables it expects not to be defined.  <methodname>deserialize</methodname>
+                            is therefore expected to be able to handle the <classname>AttributeError</classname>
+                            exception by creating a default configuration for the subsystem it
+                            is restoring.
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+    <refsect1>
+        <title>The <classname>SerializationManager</classname></title>
+        <para>
+            The <classname>SerializationManager</classname> is responsible for maintinaing a list
+            of the instances of concrete subclasses of <classname>Serialzier</classname>  Its methods
+            are called, as well, at appropriate times in the lifetime of <command>pyReadoutGui</command>
+            to restore and write the configuration file.
+        </para>
+        <para>
+            The <classname>SerializationManager</classname> should never be directly constructed.  
+            instead its class level <methodname>instance</methodname> method should be called to get
+            a reference to the singleton instance.  Attempting to directly construct a
+            <classname>SerializationManager</classname> will result in a <classname>TypeError</classname>
+            being raised.
+        </para>
+        <para>
+            Here are the methods of <classname>SerializationManager</classname>
+        </para>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>instance</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Class level instance that returns the singleton instance of this
+                            class. E.g. <literal>sm = SerializationManager.instance()</literal>.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>serialize</methodname>
+                       <methodparam><type /><parameter>destination : io.TextIOBase</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            WHen called, the manager invokes the <methodname>serialize</methodname>
+                            of all registered serializer objects passing them the <parameter>destination</parameter>
+                            parameter.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>deserialize</methodname>
+                       <methodparam><type/><parameter>module : types.ModuleType</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Called after the configuration file has been imported.  <parameter>module</parameter>
+                            is the module into the configuration file was imported.  The manager will
+                            invoke <methodname>deserialize</methodname>. on all registered serializer objects
+                            passing <parameter>module</parameter>to them.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>addSeraizlier</methodname>
+                       <methodparam><type/><parameter>serializer : Serializer</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Add the <parameter>serializer</parameter> to the list of serializers the manager
+                            will call.s
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+    <refsect1>
+        <title>EXAMPLE</title>
+        <para>
+            Below is the full text of the <command>pyReadoutGui</command> module <filename>RunConfig.py</filename>
+            which saves/restores the run parameters (run number title and so on).
+        </para>
+        <example>
+            <title>The <filename>RunConfig.py</filename> run parameter serializer</title>
+            <programlisting>
+'''
+@file RunConfig.py
+@brief Save/Restore the run configuration.
+@author Ron Fox.
+
+The configuration saved includes the following:
+Title, Run NUmber, Length of timed run, if the run is timed and the recording state.
+
+
+'''
+import io
+import types
+
+from nscldaq.readoutgui.StateSaveRestore import Serializer, SerializationManager
+from nscldaq.readoutgui.ReadoutGuiView import mainWindow
+
+from PyQt6.QtCore  import Qt
+
+
+
+class RunConfigSerializer(Serializer):
+    '''
+    See the file docstring.  We're gong to write/read a dict with the keys:
+    * 'title'  - the run title  string
+    * 'run'    - The run number.
+    * 'timedRun' - Bool True if the run is timed.
+    * 'runDuration' - Length of the run if timed.
+    * 'recording'  - Bool, true if the run is recording.
+
+    '''
+    def serialize(self, destination : io.TextIOBase) -&gt; None:
+        '''
+        Form and write the dict to file:
+        @param destination : io.TextIOBase - where to write the data.
+        '''
+        # Fetch the stuff we need to save:
+        main = mainWindow().centralWidget()
+
+        runparams = main.RunParameters()
+        title = runparams.title()
+        runNumber = runparams.run()
+
+        timedrun = main.RunTimer()
+        isTimed = timedrun.timed()
+        duration = timedrun.plannedDuration()   # In seconds.
+
+        recording = main.Recording().checkState() == Qt.CheckState.Checked
+
+        # form the dict:
+
+        configuration = {
+            'title': title,
+            'run'  : runNumber,
+            'timedRun' : isTimed,
+            'runDuration' : duration,
+            'recording'   : recording
+        }
+        destination.write(f'runParameters = {configuration}\n')
+
+    def deserialize(self, module : types.ModuleType) -&gt; None:
+        '''
+            The marshall the read back dict into the GUI:
+            @param module : types.ModuleType - A module that has been
+                  loaded that, among other things, contains the runParametersDict.
+        '''
+        # For now ignore errors (e.g. partial config file)
+        try:
+            config = module.runParameters    # reduce typing.
+            main = mainWindow().centralWidget()
+            runparams = main.RunParameters()
+            runparams.setTitle(config['title'])
+            runparams.setRun(config['run'])
+
+            timedrun = main.RunTimer()
+            timedrun.setTimed(config['timedRun'])
+            timedrun.setPlannedDuration(config['runDuration'])
+
+            recordingState = Qt.CheckState.Checked if config['recording'] else Qt.CheckState.Unchecked
+            main.Recording().setCheckState(recordingState)
+
+        except Exception as e:  # noqa: BLE001
+            print(f'Warning Exception caught deserializing run configuration {e}')
+
+
+# Register ourselves with the manager:
+
+SerializationManager.instance().addSerializer(RunConfigSerializer()) 
+            </programlisting>
+        </example>
+    </refsect1>
+</refentry>
+<refentry>
+    <refmeta>
+        <refentrytitle>StateView</refentrytitle>
+        <manvolnum>3pyreadoutgui</manvolnum>
+    </refmeta>
+    <refnamediv>
+        <refname>StateView</refname>
+        <refpurpose>Controls for changing the state of the run</refpurpose>
+    </refnamediv>
+    <refsynopsisdiv>
+        <programlisting>
+from nscldaq.readoutgui import StateButtons
+
+class StateButtons(QWidget):
+
+    start = pyqtSignal()
+    begin = pyqtSignal()
+    end   = pyqtSignal()
+    pause = pyqtSignal()
+    resume = pyqtSignal()
+    
+    
+   
+    def __init__(self, parent : QWidget | None = None):
+        ...
+    
+    
+    def disablePaused(self) -&gt; None:
+        ...
+            
+    def state(self) -&gt; str | None:
+        ...
+
+    def setState(self, state : str) -&gt; None:
+        ...
+
+        </programlisting>
+    </refsynopsisdiv>
+    <refsect1>
+        <title>DESCRIPTION</title>
+        <para>
+            This module contains the <classname>StateButton</classname> class. This is a segment of the
+            applications central widget and a reference to it can be gotten using the following
+            python code fragment:
+        </para>
+        <informalexample>
+            <programlisting>
+from nscldaq.readoutgui.ReadoutGuiView import mainWindow
+...
+stateButtons = mainWindow().centralWidget().StateControls()
+            </programlisting>
+        </informalexample>
+        <para>
+            The form of the widget is a one or two buttons which are used to trigger
+            valid state transitions for the program given its knowledge of the
+            state as communicated to it by the <methodname>setState</methodname>.
+            Under normal circumstancese, state machine state transitions will do this
+            transparently.
+        </para>
+        <para>
+            The <classname>StateButtons</classname> class emits several signals.  Note that
+            these signals represent interactions of a human being with the buttons
+            presented by the widget. They do <emphasis>not</emphasis> represent
+            actual state transitions.  To become aware of those, you need to connect
+            to signals provided by the state machine.
+        </para>
+        <itemizedlist>
+            <listitem>
+                <para>
+                    <literal>start</literal> - the <guibutton>Start</guibutton> was displayed and was clicked by the user.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>begin</literal> - the <guibutton>Begin</guibutton> was displayed and was clicked by the user.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>end</literal> - the <guibutton>End</guibutton> was displayed and was clicked by the user.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>pause</literal> - the <guibutton>Pause</guibutton> was displayed and was clicked by the user.
+                </para>
+            </listitem>
+            <listitem>
+                <para>
+                    <literal>resume</literal> - the <guibutton>Resume</guibutton> was displayed and was clicked by the
+                    user.
+                </para>
+            </listitem>
+        </itemizedlist>
+    </refsect1>
+    <refsect1>
+        <title>METHODS</title>
+        <variablelist>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type/> <methodname>__init__</methodname>
+                       <methodparam><type/><parameter>parent : QWidget | None = None</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            The constructor normally won't need to be called by user, unless you decide that an extension 
+                            of the interface should duplicate the state control buttons.  It can take an optional
+                            <parameter>parent</parameter> paramter to specify the parent of the widget.
+                        </para>
+                        <para>
+                            To get a reference to the standard state button widgets instantiated by
+                            <command>pyReadoutGui</command>, see the code fragment in the
+                            <literal>DESCRIPTION</literal> section above.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                        <type /><methodname>disabledPaused</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Some data sources do not support pausing the run.  Invoking this method
+                            will disable the display of the <guibutton>Pause</guibutton> preventing the
+                            user from attempting to pause the run via the GUI.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>state</methodname><void />
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Returns the widget's concept of the current state. Note that this simply
+                            determines which buttons are visible and only reflects the actual
+                            state if it has been kept up to date with that of the state machine's state.
+                        </para>
+                    </listitem>
+            </varlistentry>
+            <varlistentry>
+                    <term><methodsynopsis language='python'>
+                       <type /><methodname>setState</methodname>
+                       <methodparam><type /><parameter>state : str</parameter></methodparam>
+                    </methodsynopsis></term>
+                    <listitem>
+                        <para>
+                            Updates the widgets idea of the run state to be <parameter>state</parameter>
+                            Note that this determines which buttons are displayed based on the allowed
+                            transitions of the state machine.   Normally this is updated by connecting it
+                            to the <literal>newstate</literal> signal of the <classname>RunStateMachine</classname>
+                            singleton.
+                        </para>
+                    </listitem>
+            </varlistentry>
+        </variablelist>
+    </refsect1>
+
+</refentry>
+<!-- /manpage --> 
