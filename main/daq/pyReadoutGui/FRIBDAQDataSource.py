@@ -16,6 +16,7 @@ import time
 import traceback
 from typing import ClassVar
 
+from nscldaq.portmanager.PortManager import PortManager
 from nscldaq.readoutgui.DataSource import DataSource
 from nscldaq.readoutgui.DataSourceRegistry import DataSourceRegistry
 from nscldaq.readoutgui.pySSHProcess import SSHProcess
@@ -86,11 +87,9 @@ class FRIBDAQSource(DataSource):
         host = self._configuration.get('host', 'localhost')
         self._outputMsg(f' in {host}')
         self._ssh.spawnRemote(host, command)
+        self._waitForAdvertisement()          # Wait for the ReST service to advertise.
         self._make_client()    # Since translation doesn't happen until requests are done.  
         
-        # Wait a bit for the ReST server to start.
-        
-        time.sleep(1)
 
     def check(self) -> bool: 
         if self._client is None or   (
@@ -253,6 +252,22 @@ class FRIBDAQSource(DataSource):
             self._outputMsg('_require_client did not have a client!!')
             raise RuntimeError('Attempting to do a client request but no ReST client was instantiated.')
 
+    def _waitForAdvertisement(self) -> None:
+        '''
+        Wait for the readout to advertise for the service for up to 10seconds.
+        '''
+        pm = PortManager(self.getConfig()['host'])
+        service = self.getConfig()['service']
+        user    = getpass.getuser()
+        
+        for tries in range(0,10):
+            if len(pm.find(service=service, user=user)) == 1:
+                return
+            time.sleep(1)
+        
+        raise RuntimeError(
+            f'Timed out waiting for service advertisement: {service} in {self.getConfig()["host"]}')
+        
 
 #   Data sources need two other things:
 #   - The ablity to display their configuraiton in a QWidget
