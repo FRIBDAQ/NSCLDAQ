@@ -285,8 +285,7 @@ class MVLCDataSource(FRIBDAQSource):
     
         
         command += f" {self._configuration.get('daqconfig')}"
-        print(self._configuration.get('daqconfig'))
-        print(command)
+       
         
         return command
     
