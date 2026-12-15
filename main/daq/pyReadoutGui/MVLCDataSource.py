@@ -282,7 +282,11 @@ class MVLCDataSource(FRIBDAQSource):
         
         # Finally the daqconfig. not as an option but a command parameters:
         
+    
+        
         command += f" {self._configuration.get('daqconfig')}"
+        print(self._configuration.get('daqconfig'))
+        print(command)
         
         return command
     
