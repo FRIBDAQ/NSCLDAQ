@@ -34,7 +34,7 @@ class SimpleDialogBase(QDialog):
     '''
     def __init__(
         self, 
-        work_area: QWidget,  buttons : QDialogButtonBox.standardButtons, 
+        work_area: QWidget,  buttons : QDialogButtonBox.StandardButton, 
         parent: QObject |None = None):
         '''
         @param work_area - the widget to display in the top of the dialog
