@@ -410,8 +410,8 @@ snit::type EVB::Connection {
             
             # Acknowledging the fragments here allows next bunch to be prepared
             # in the caller.
-            
-            if {[catch {puts $socket "OK"} msg]} {
+            # TEST: A/B 1: one write, so "\n" doesn't wait for a delayed ACK:
+            if {[catch {puts -nonewline $socket "OK\n"} msg]} {
                 puts stderr "Event orderer failed to ack ok to a data source $msg"
                 $self  _Close LOST
             } else {
