@@ -90,8 +90,9 @@ snit::type EVB::Connection {
 
     constructor args {
         $self configurelist $args
+        # TEST: A/B 2: set 1 MiB buffer size to reduce number of recv calls.
         fconfigure $options(-socket) -blocking 1 -buffering none -translation {binary lf} \
-            -encoding binary
+            -encoding binary -buffersize 1048576
         set callbacks [EVB::CallbackManager %AUTO%]
         flush stdout
         $callbacks define -disconnectcommand
