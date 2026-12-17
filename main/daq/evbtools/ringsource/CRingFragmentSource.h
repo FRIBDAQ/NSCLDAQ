@@ -57,6 +57,8 @@ private:
     ufmt::EVB::pFragment     m_pFragments;
     
     time_t             m_endRunTime;  // Most recent end run time.
+    // TEST: A/B 6: cap on the bytes sent to the event builder in one message.
+    size_t             m_maxMessageBytes;
     
 public:
     CRingFragmentSource(

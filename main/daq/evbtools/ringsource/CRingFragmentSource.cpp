@@ -71,7 +71,8 @@ CRingFragmentSource::CRingFragmentSource(
     m_endRunTimeout(endTimeoutSeconds),
     m_timestampOffset(timestampOffset), m_timestampDivisor(divisor),
     m_nDefaultSid(defaultId),
-    m_nFragments(0), m_pFragments(nullptr), m_endRunTime(0)
+    m_nFragments(0), m_pFragments(nullptr), m_endRunTime(0),
+    m_maxMessageBytes(256 * 1024)  // TEST: A/B 6: 256 KiB message cap.
 {
     setValidIds(validIds);
     setTsExtractor(tsExtractorLib);
@@ -204,7 +205,21 @@ CRingFragmentSource::sendChunk(CRingBufferChunkAccess::Chunk& c)
     // Send the fragments to the event builder.
     
     if (frags.first > 0) {
-        m_client.submitFragments(frags.first, frags.second);
+        // TEST: A/B 6: split the chunk into messages of at most
+        // m_maxMessageBytes (header + body per fragment). A single fragment
+        // larger than the cap is still sent on its own.
+        size_t first = 0, bytes = 0;
+        for (size_t i = 0; i < frags.first; i++) {
+            size_t b = sizeof(ufmt::EVB::FragmentHeader)
+                + frags.second[i].s_header.s_size;
+            if (i > first && bytes + b > m_maxMessageBytes) {
+                m_client.submitFragments(i - first, frags.second + first);
+                first = i;
+                bytes = 0;
+            }
+            bytes += b;
+        }
+        m_client.submitFragments(frags.first - first, frags.second + first);
     }
     
     // Figure out if we should continue processing or not.
