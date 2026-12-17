@@ -12,7 +12,8 @@ TARGET="unifiedformat"
 
 if [[ ! $TAG ]]
 then
-  TAG="2.4-001"
+  # TEST: A/B 5: UnifiedFormat with the __builtin_clz pool number.
+  TAG="aschester/perftest/ab5_clz"
 fi
 
 rm -rf $TARGET

@@ -25,7 +25,8 @@ set(WITH_INCORP_BUILD_CORES 1 CACHE STRING
   "Number of cores used to build incorporated packages")
 set(NSCLDAQ_LIBTCLPLUS_TAG "libtclplus-v4.3-004" CACHE STRING
   "libtcl++ git tag used when main/libtcl is not already present")
-set(NSCLDAQ_UNIFIEDFORMAT_TAG "2.4-001" CACHE STRING
+# TEST: A/B 5: UnifiedFormat with the __builtin_clz pool number.
+set(NSCLDAQ_UNIFIEDFORMAT_TAG "aschester/perftest/ab5_clz" CACHE STRING
   "UnifiedFormat git tag used when main/unifiedformat is not already present")
 set(NSCLDAQ_DDASFORMAT_TAG "2.1-001" CACHE STRING
   "DDASFormat git tag used when main/ddasformat is not already present")
