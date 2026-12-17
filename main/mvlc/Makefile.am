@@ -95,7 +95,7 @@ BUILT_SOURCES = options.h options.c xlm_options.h xlm_options.c \
 	$(IMPORTED_MODULES) 
 
 $(IMPORTED_MODULES):
-	for f in $(IMPORTED_MODULES) ; do cp $(IMPORT_DIR)/$$f @builddir@; done
+	for f in $(IMPORTED_MODULES) ; do install $(IMPORT_DIR)/$$f @builddir@; done
 
 clean-local:
 	for f in $(IMPORTED_MODULES); do rm -f @builddir@/$$f; done
