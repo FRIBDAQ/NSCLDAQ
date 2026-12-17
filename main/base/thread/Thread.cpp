@@ -12,6 +12,7 @@
 #include <Thread.h>
 
 #include <netdb.h>
+#include <pthread.h>
 #include <sys/socket.h>
 #include <string>
 #include <stdexcept>
@@ -22,6 +23,21 @@
 
 using namespace std;
 
+// Linux limits thread name to 16 characters, including the null terminator.
+static const size_t OS_THREAD_NAME_MAX = 15;
+
+// TEST: baseline: name each OS thread so per-thread CPU and stack samples can
+// be attributed (top -H, ps -L, gdb, /proc/<pid>/task/<tid>/comm).
+/*
+ * setOsThreadName (file-local)
+ *    Give an OS thread the name seen by top -H, ps -L, gdb and
+ *    /proc/<pid>/task/<tid>/comm.  Longer names are truncated to what the
+ *    OS allows.  The name is cosmetic, so failures are ignored.
+ */
+static void setOsThreadName(dshwrapthread_t id, const string &name) {
+  pthread_setname_np(id, name.substr(0, OS_THREAD_NAME_MAX).c_str());
+}
+
 
 void*
 Thread::threadStarter(void *aThread) {
@@ -31,6 +47,7 @@ Thread::threadStarter(void *aThread) {
 
   thrd->my_id = (dshwrapthread_t)(dshwrapthread_self());
   thrd->living = true;
+  setOsThreadName(thrd->my_id, thrd->getName());
 
   try {
     thrd->run();
@@ -166,13 +183,16 @@ void Thread::join() {
 /** @fn void Thread::setName(const String& rName)
 * @brief Set this thread's name.
 *                                        
-* Set this thread's name.
+* Set this thread's name. The OS name will also be changed if the thread is
+* already running.
 *                                         
 * @param rName A new name for this thread.
 * @return None
 */      
 void Thread::setName(const string rName) {
   threadname = rName;
+  if (living)
+    setOsThreadName(my_id, threadname);
 }
 
 /*===================================================================*/

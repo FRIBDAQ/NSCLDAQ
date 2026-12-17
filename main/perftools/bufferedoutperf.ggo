@@ -1,0 +1,14 @@
+package "bufferedoutperf"
+version "1.0"
+purpose "Measure throughput of the buffered outputter to a file or a pipe"
+
+option "buffersize" b "Output buffer size in KiB"     int    optional default="8192"
+option "writesize"  w "Size in bytes of each write"   int    optional default="8192"
+option "nsamples"   n "Number of timed passes; stats computed across them" int optional default="1"
+option "mbytes"     m "MiB written per pass"          int    required
+option "filename"   f "File to write to (or --stdout)" string optional
+option "stdout"     s "Write to standard output (e.g. a pipe) instead of --filename" flag off
+option "fsync"      F "fsync to disk before stopping the timer (durable-write throughput, not just page cache)" flag off
+option "logfile"    l "Append the run summary to this file" string optional
+option "warmup-seconds" - "Untimed seconds of writing before the timed passes" double optional default="0"
+option "progress-mbytes" - "Print bytes and time to stderr every N MiB written within each pass (0 = off)" int optional default="0"

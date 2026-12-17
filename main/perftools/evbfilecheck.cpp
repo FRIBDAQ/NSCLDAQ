@@ -11,6 +11,8 @@
              Ron Fox
              Giordano Cerriza
              NSCL
+             Aaron Chester
+             FRIB
              Michigan State University
              East Lansing, MI 48824-1321
 */
@@ -27,11 +29,21 @@
  *  All data sources are always in coincidence  except at the end where
  *  one source may run longer than the others and produce singles.
  *
+ *  Concretely, a good built event has 4 fragments: two with the previous
+ *  event's timestamp + 1 and two with the event timestamp (glom timestamp
+ *  policy 'last'), each pair from source ids 0 and 2; event timestamps
+ *  advance by 2.
+ *
  *  This program,
- *    - Reports the number of events that don't match that description
- *      which are followed by an event that does follow that description.
- *    -  Writes to file the events  that are like that.
-
+ *    - Writes to badItems.txt each event that doesn't match that
+ *      description, with the reason, once a matching event follows (no count
+ *      is printed).
+ *    - At END_RUN, checks that the trailing bad events are singles from one
+ *      source.
+ *
+ *  Usage:
+ *     evbfilecheck --source=URI
+ *  where URI is the file: or tcp: data source to read from.
 */
 
 // standard run time headers:
@@ -55,6 +67,8 @@
 
 #include <FragmentIndex.h> // From ufmt
 
+#include "evbfilecheck_cmdline.h"
+
 using ufmt::FragmentIndex;
 using ufmt::FragmentInfo;
 
@@ -68,25 +82,8 @@ static std::vector<std::string> wrongness;
 static std::ofstream badfile("badItems.txt");
 
 /**
- * Usage:
- *    This outputs an error message that shows how the program should be used
- *     and exits using std::exit().
- *
- * @param o   - references the stream on which the error message is printed.
- * @param msg - Error message that precedes the usage information.
- */
-static void usage(std::ostream &o, const char *msg) {
-  o << msg << std::endl;
-  o << "Usage:\n";
-  o << "  readrings uri\n";
-  o << "      uri - the file: or tcp: URI that describes where data comes "
-       "from\n";
-  std::exit(EXIT_FAILURE);
-}
-
-/**
  * The main program:
- *    - Ensures we have a URI parameter (and only a URI parameter).
+ *    - Parses the --source option (the data source URI).
  *    - Constructs a data source.
  *    - Reads items from the data source until the data source is exhausted.
  *
@@ -96,10 +93,11 @@ static void usage(std::ostream &o, const char *msg) {
  * sources.
  */
 int main(int argc, char **argv) {
-  // Make sure we have enough command line parameters.
+  // Parse the command line (gengetopt enforces the required --source option).
 
-  if (argc != 2) {
-    usage(std::cerr, "Not enough command line parameters");
+  gengetopt_args_info args;
+  if (cmdline_parser(argc, argv, &args) != 0) {
+    std::exit(EXIT_FAILURE);
   }
   // Create the data source.   Data sources allow us to specify ring item
   // types that will be skipped.  They also allow us to specify types
@@ -109,9 +107,10 @@ int main(int argc, char **argv) {
   std::vector<std::uint16_t> exclude; // Insert the skippable types here.
   CDataSource *pDataSource;
   try {
-    pDataSource = CDataSourceFactory::makeSource(argv[1], sample, exclude);
+    pDataSource = CDataSourceFactory::makeSource(args.source_arg, sample, exclude);
   } catch (CException &e) {
-    usage(std::cerr, "Failed to open ring source");
+    std::cerr << "Failed to open ring source: " << args.source_arg << std::endl;
+    std::exit(EXIT_FAILURE);
   }
 
   // The loop below consumes items from the ring buffer until
@@ -328,10 +327,10 @@ void checkBadItemsAtEndRun() {
 
 /**
  * processRingItem.
- *    Modify this to put whatever ring item processing you want.
- *    In this case, we just output a message indicating when we have a physics
- *    event.  You  might replace this with code that decodes the body of the
- *    ring item and, e.g., generates appropriate root trees.
+ *    Checks each PHYSICS_EVENT with goodItem().  When a good event follows
+ *    bad ones, the accumulated bad items are dumped to badItems.txt.  At
+ *    END_RUN, checkBadItemsAtEndRun() checks the trailing bad items and the
+ *    lists are cleared.
  *
  *  @param item - references the ring item we got.
  */

@@ -1,0 +1,14 @@
+package "ringsend"
+version "1.0"
+purpose "Write a stream of ring items directly into a ring buffer (feeds rdoperf)"
+
+option "ring"        r "Name of the ring buffer to produce into"                 string required
+option "datasize"    d "Size in bytes of each ring item payload"                 int    required
+option "rate"        R "Target rate in 10^6 bytes/s of total ring data (omit = full speed)" double optional
+option "create"      c "(Re)create the ring buffer before producing"             flag   off
+option "ring-mbytes" m "Ring data-segment size in MiB when --create is given"    int    optional default="8"
+option "sid"         s "Source id placed in the body headers"                    int    optional default="0"
+option "tsinc"       t "Timestamp increment between events"                       int    optional default="1"
+option "tsoffset"    - "Constant added to every timestamp (e.g. per-source skew)" long   optional default="0"
+option "tsjitter"    - "Add a uniform random 0..J-1 ticks to each timestamp (J <= tsinc)" int optional default="0"
+option "bufsize"     - "Bytes built and put() into the ring per write"           long   optional default="1048576"
