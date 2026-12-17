@@ -62,6 +62,11 @@ private:
     
     CBufferQueue<EvbFragments*> m_inputQueue;
     
+    // TEST: A/B 3: Batches already written by the observers, waiting for main
+    // thread to free them so that only one thread touches the fragment pool.
+    
+    CBufferQueue<EvbFragments*> m_freeQueue;
+    
     // The mutex guard and the list of observers it guards:
     
     CMutex                                 m_observerGuard;
@@ -89,6 +94,9 @@ public:
 public:
     void queueFragments(EvbFragments* pFrags);
     size_t getInflightCount() const;
+    // TEST: A/B 3: called from main thread (fragment handler); only main thread
+    // touches fragment pool:
+    void freeReturnedFragments();
     
     // Private utilities:
     

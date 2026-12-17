@@ -187,6 +187,9 @@ static bool first(true);
 void
 CFragmentHandler::addFragments(size_t nSize, const EVB::FlatFragment* pFragments)
 {
+    // TEST: A/B 3: Re-use pool storage before allocating. Only this thread
+    // touches the fragment pool:
+    m_outputThread.freeReturnedFragments();
   
     m_nNow = time(NULL);
     if (m_nNow < m_nOldestReceived) {
@@ -1748,6 +1751,11 @@ void
 CFragmentHandler::IdlePoll(ClientData data)
 {
   CFragmentHandler* pHandler = reinterpret_cast<CFragmentHandler*>(data);
+
+  // TEST: A/B 3: Free when no data arrive, only this thread interacts with the
+  // fragment pool:
+  pHandler->m_outputThread.freeReturnedFragments();
+
   pHandler->m_nNow = time(NULL);	// Update tod.
   
   

@@ -62,7 +62,7 @@ COutputThread::run()
                 (*pO)(*pFrags);
             }
         }
-        freeFragments(pFrags);
+        m_freeQueue.queue(pFrags); // TEST: A/B 3: queue for main thread to free.
     }
 }
 /*---------------------------------------------------------------------------
@@ -124,6 +124,20 @@ size_t
 COutputThread::getInflightCount() const
 {
     return m_nInflightCount;
+}
+/**
+ * freeReturnedFragments
+ *    Free the batches the run() method has finished with.  Must be called
+ *    from the thread that allocates fragments, so the fragment pool is
+ *    only touched by one thread.
+ */
+void
+COutputThread::freeReturnedFragments()
+{
+    auto batches = m_freeQueue.getAll();
+    for (auto p = batches.begin(); p != batches.end(); p++) {
+        freeFragments(*p);
+    }
 }
 
 /*----------------------------------------------------------------------------
