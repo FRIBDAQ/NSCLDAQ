@@ -40,6 +40,9 @@ using std::uint64_t;
 
 namespace ufmt::EVB {
   extern bool debug;
+  // TEST: A/B 4: don't need to be threadsafe if only one thread touches the
+  // fragment pool.
+  extern bool threadsafe;
 }
 /*---------------------------------------------------------------------
 ** Static  data:
@@ -106,6 +109,9 @@ CFragmentHandler::CFragmentHandler() :
 
 {
   // EVB::debug = true;      // Uncomment for fragment pool debug output.
+    // TEST: A/B 4: don't need to be threadsafe if only one thread touches the
+    // fragment pool.
+    EVB::threadsafe = false;
     m_outputThread.start();
     m_sorter.start();
     m_nBuildWindow = DefaultBuildWindow;
