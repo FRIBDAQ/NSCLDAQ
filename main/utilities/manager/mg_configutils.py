@@ -26,15 +26,25 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-
-class SaveDialog(QDialog):
+class SimpleDialogBase(QDialog):
     '''
-        This is a dialog with a button box that has save and cancel buttons.
-        with a workarea widget that's passed in at construction time.
-
+    This is a simple dialog that contains a widget(Megawidget)
+    and has a button bar with a programmable set of buttons.
+    It is the base class for the SaveDialog etc.
     '''
-    def __init__(self, work_area: QWidget, parent: QObject | None = None):
+    def __init__(
+        self, 
+        work_area: QWidget,  buttons : QDialogButtonBox.StandardButton, 
+        parent: QObject |None = None):
+        '''
+        @param work_area - the widget to display in the top of the dialog
+        @param buttons   - the buttons desired in the button bar.
+        @param parent    - The dialog parent - this can influence where the
+                           dialog appears.
+        '''
         super().__init__(parent)
+        
+        # Set up the dialog appearance and behavior.
         
         self._layout = QVBoxLayout()
         self.setLayout(self._layout)
@@ -43,15 +53,14 @@ class SaveDialog(QDialog):
         self._layout.addWidget(self._workarea)
         
         self._buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel,
+            buttons,
             self
         )
         self._layout.addWidget(self._buttons)
     
         self._buttons.accepted.connect(self.accept)
         self._buttons.rejected.connect(self.reject)
-        
-        
+
     def workarea(self) -> QWidget:
         return self._workarea
     
@@ -60,35 +69,36 @@ class SaveDialog(QDialog):
     def keyPressEvent(self, event) -> None:
         pass
     
-class OkDialog(QDialog):
+            
+class SaveDialog(SimpleDialogBase):
+    '''
+        This is a dialog with a button box that has save and cancel buttons.
+        with a workarea widget that's passed in at construction time.
+
+    '''
+    def __init__(self, work_area: QWidget, parent: QObject | None = None):
+        super().__init__(
+            work_area, QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel, 
+            parent)
+         
+    
+class OkDialog(SimpleDialogBase):
     '''
         This is a dialog that has Ok and Cancel buttons.
         It's modeled after the SaveDialog
     '''
     def __init__(self, work_area: QWidget, parent: QObject | None = None):
-        super().__init__(parent)
-        self._layout = QVBoxLayout()
-        self.setLayout(self._layout)
+        super().__init__(
+            work_area, QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel, 
+            parent)
+
+class DismissDialog(SimpleDialogBase):
+    '''
+    This is a dialog wrapper with only an Ok button:
+    '''
+    def __init__(self, work_area : QWidget, parent : QObject | None = None):
+        super().__init__(work_area, QDialogButtonBox.StandardButton.Ok, parent)
         
-        self._workarea = work_area
-        self._layout.addWidget(self._workarea)
-        
-        self._buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
-            self
-        )
-        self._layout.addWidget(self._buttons)
-    
-        self._buttons.accepted.connect(self.accept)
-        self._buttons.rejected.connect(self.reject)
-        
-    def workarea(self) -> QWidget:
-            return self._workarea
-        
-        # Turn off key handling:
-        
-    def keyPressEvent(self, event) -> None:
-        pass
 
 class EditableTable(QWidget):
     '''  Megawidget that has a table that can be edited.
@@ -178,4 +188,29 @@ class EditableTable(QWidget):
             else:
                 result.append((option, value))
         return result
-        
+
+# Test code for the dialog hierarchy redo.
+if __name__ == "__main__":
+    import sys
+
+    from PyQt6.QtWidgets import QApplication, QLineEdit
+    
+    app  = QApplication(sys.argv)
+    
+    line = QLineEdit()
+    dlg  = SaveDialog(line)
+    dlg.exec()
+    print(dlg.workarea().text())
+    
+    line = QLineEdit()      # Not sure I need to do this again...but...
+    dlg = DismissDialog(line)
+    dlg.exec()
+    print(dlg.workarea().text())
+    
+    line = QLineEdit()
+    dlg  = OkDialog(line)
+    dlg.exec()
+    print(dlg.workarea().text())
+    
+    
+    

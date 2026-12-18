@@ -250,15 +250,17 @@ snit::type ReadoutGuiRemoteControl {
             set svcport $port
           }
         }
+	  
         if {$foundCount == 1} {
           set requestfd [socket $clientaddr $svcport]
           chan configure $requestfd -blocking 0 -buffering line
           chan event $requestfd readable [mymethod _onRequestReadable]
         } elseif {$foundCount == 0} {
           set msg "ReadoutGUIRemoteControl::_onConnection Unable to locate "
-          append msg "s800rctl service on $clientaddr"
+          append msg "s800rctl service on $clientaddr continuing"
           puts stderr $msg
-          ::ReadoutGUIPanel::Log RemoteControl output $msg
+	    ::ReadoutGUIPanel::Log RemoteControl output $msg
+	   
         } else {
           set msg "ReadoutGUIRemoteControl::_onConnection Multiple s800rctl services"
           append msg " on $clientaddr\n"
@@ -639,8 +641,10 @@ snit::type ReadoutGuiRemoteControl {
   #       the rest.
   #
   method _begin {} {
+
     ::ReadoutGUIPanel::Log RemoteControl output _begin
-    if {![$self _RequireSlaveMode]} {
+      if {![$self _requireSlaveMode]} {
+	  $self _reply ERROR "Must be in slave mode!"
       return
     }
 
@@ -652,14 +656,11 @@ snit::type ReadoutGuiRemoteControl {
       # Perform the precheck and report the results back to us and the
       # master.
       
-      set precheckErrors [$sm precheckTransitionErrors $to]
-
+      set precheckErrors [$sm precheckTransitionForErrors "Active"]
       if {[llength $precheckErrors] > 0} {
-        puts "Precheck failed in slave. $precheckErrors"
         $self _reply "ERROR $precheckErrors"
       } else {
-      
-        $sm transition "Active"
+	  $sm masterTransition "Active"
         $self _reply OK
       }
     } else {
@@ -683,7 +684,7 @@ snit::type ReadoutGuiRemoteControl {
     set currentState [$sm getState]
 
     if {"Halted" in [RunstateMachine listTransitions $currentState]} {
-      $sm transition "Halted"
+      $sm masterTransition "Halted"
       $self _reply OK
     } else {
       $self _reply ERROR "The current state ($currentState) does not allow the run to be ended"
@@ -796,8 +797,10 @@ snit::type ReadoutGuiRemoteControl {
       #  TODO:  This is probably not a sufficient listing of state
       #         but it's all the S800readoutcallouts supports at this time.
       #
-      if {$currentState in [list Active Paused]} {
-        set state active
+      if {$currentState eq "Active"} {
+	  set state active
+      } elseif {$currentState eq "Paused"} {
+	  set state paused
       } else {
         set state inactive
       }
@@ -938,10 +941,10 @@ snit::type OutputMonitor {
   #    relay it to all our clients.
   #
   # @param output -the output
-  #
+  # @note that it is possible the client meanwhile exited, hence the catch.
   method _onGuiOutput output {
     foreach fd $clientfds {
-      puts $fd $output
+	catch {puts $fd $output}
     }
   }
   ##
@@ -1017,7 +1020,6 @@ namespace eval RemoteControlClient {
       return -code error $msg
     }
 
-    puts "redefining end!"
 
     # define a new proc called end that will handle whether to forward or not
     proc ::end {} {
