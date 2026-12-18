@@ -9,7 +9,7 @@
 #  This comes at a cost, however.  Specifically if not done
 # carefully, changes to main/usb/vmusb/daqconfig modules can trigger
 # compilation errors here.  Such problems are usually remedied
-# by appropriate #ifdefery.  This means that you may need to udnerstand
+# by appropriate #ifdefery.  This means that you may need to udnersand
 # how this framework differs from the VMUSBRedout framework.
 # The IMPORT_DIR symbol defines where modules are imoprted from.
 # this is normally @top_srcdir@/usb/vmusb/daqconfig
@@ -95,7 +95,7 @@ BUILT_SOURCES = options.h options.c xlm_options.h xlm_options.c \
 	$(IMPORTED_MODULES) 
 
 $(IMPORTED_MODULES):
-	for f in $(IMPORTED_MODULES) ; do install $(IMPORT_DIR)/$$f @builddir@; done
+	for f in $(IMPORTED_MODULES) ; do $(INSTALL_DATA) $(IMPORT_DIR)/$$f @builddir@; done
 
 clean-local:
 	for f in $(IMPORTED_MODULES); do rm -f @builddir@/$$f; done
