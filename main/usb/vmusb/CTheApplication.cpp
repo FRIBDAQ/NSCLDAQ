@@ -174,6 +174,11 @@ int CTheApplication::operator()(int argc, char** argv)
         Globals::pTimestampExtractor, parsedArgs.timestamplib_arg
     );
   }
+  // Issue #535 --no-barriers
+
+  if (parsedArgs.no_barriers_given) {
+    Globals::barriers = false;
+  }
 
   //  cerr << "VM-USB scriptable readout version " << versionString << endl;
 

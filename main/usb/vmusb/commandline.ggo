@@ -16,3 +16,4 @@ option "debug"     V "Specifies the verbosity of the log" int optional default="
 option "quickstart" q "Use daqconfig digesting to determine if relaods are needed BEWARE
 If your daqconfig file is not self contained (does not rely on other files) this may not
 reload the configuration when necessary" values="on","off" enum optional default="off"
+option "no-barriers" b "Turn off barriers for run state transition items" optional
