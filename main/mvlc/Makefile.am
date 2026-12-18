@@ -91,11 +91,11 @@ IMPORTED_MODULES= \
 	CS800TriggerNew.cpp \
 	CS800TriggerScalers.cpp 
 
-BUILT_SOURCES = options.h options.c xlm_options.h xlm_options.c \
-	$(IMPORTED_MODULES) 
+BUILT_SOURCES = options.h options.c xlm_options.h xlm_options.c  $(IMPORTED_MODULES)
 
 $(IMPORTED_MODULES):
-	for f in $(IMPORTED_MODULES) ; do $(INSTALL_DATA) $(IMPORT_DIR)/$$f @builddir@; done
+	$(INSTALL_DATA) $(IMPORT_DIR)/$@ @builddir@
+
 
 clean-local:
 	for f in $(IMPORTED_MODULES); do rm -f @builddir@/$$f; done
