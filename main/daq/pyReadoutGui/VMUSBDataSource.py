@@ -82,6 +82,7 @@ class VMUSBDataSource(nscldaq.readoutgui.FRIBDAQDataSource.FRIBDAQSource):
         params['serial']    = str
         params['timestamplib'] = str
         params['quickstart']   = str
+        params['barriers']     = bool
         return params 
     
     
@@ -124,6 +125,9 @@ class VMUSBDataSource(nscldaq.readoutgui.FRIBDAQDataSource.FRIBDAQSource):
         
         # return the command.
         
+        barriers = self._configuration.get('barriers', True)
+        if not barriers:
+            command += ' --no-barriers'
         return command
 
 # Configuration display and configuration methods:
@@ -148,9 +152,13 @@ class ConfigurationDisplay(nscldaq.readoutgui.FRIBDAQDataSource.ConfigurationDis
         
         if 'timestamplib' in config:
             self._addRow('Extract timestamps with', config['timestamplib'])
-        
+            
         quickstart = config.get('quickstart', 'off')
         self._addRow('Quick start is', quickstart)
+        
+        barriers = config.get('barriers', True)
+        btext = 'Enabled' if barriers else 'Disabled'
+        self._addRow('Barriers are ', btext)
     
 
 class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
@@ -263,6 +271,15 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         
         layout.addLayout(qslayout)
         
+        # Disable barriers:
+        
+        barlayout = QHBoxLayout()
+        barlayout.addWidget(QLabel('Disable barriers? ', self))
+        self._noBarriers = QCheckBox(self)
+        barlayout.addWidget(self._noBarriers)
+        
+        layout.addLayout(barlayout)
+        
         # Patch the program path:
         
         self._program.setText(_programPath())
@@ -319,7 +336,8 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         if self._qsOn.isChecked():
             config['quickstart'] = 'on'
             
-        
+        if self._isChecked(self._noBarriers):
+            config['barriers'] = False
         # Now we can create the source:
         
         return VMUSBDataSource(config)
