@@ -180,6 +180,16 @@
           </para>
         </listitem>
       </varlistentry>
+      <varlistentry>
+          <term><option>-no-barriers</option></term>
+          <listitem>
+            <para>
+              If supplied, the readout program is started with <option>--no-barriers</option> and, therefore,
+              won't emit state  change items with barrier flags.  This is important when running with e.g. CAEN nextgen
+              ADC readout as another data source as that readout must not supply barriers.
+            </para>
+          </listitem>
+      </varlistentry>
     </variablelist>
   </refsect1>
   <refsect1>
