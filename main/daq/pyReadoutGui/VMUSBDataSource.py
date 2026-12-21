@@ -273,12 +273,8 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         
         # Disable barriers:
         
-        barlayout = QHBoxLayout()
-        barlayout.addWidget(QLabel('Disable barriers? ', self))
-        self._noBarriers = QCheckBox(self)
-        barlayout.addWidget(self._noBarriers)
-        
-        layout.addLayout(barlayout)
+        self._noBarriers = QCheckBox('Enable Barriers', self)
+        layout.addWidget(self._noBarriers)
         
         # Patch the program path:
         
@@ -386,6 +382,12 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         
         qs.setChecked(True)
         
+        # Barriers:
+        
+        self._noBarriers.setCheckState(
+            Qt.CheckState.Unchecked if config.get('barriers', True) 
+            else Qt.CheckState.Checked
+        )
     
     # Private slots:
     

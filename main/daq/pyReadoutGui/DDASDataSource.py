@@ -80,6 +80,7 @@ class DDASDataSource(nscldaq.readoutgui.FRIBDAQDataSource.FRIBDAQSource):
             sort_window    - defaults to 10.0 - the sorting window for the sort program.
             fast_boot      - Defaults to off if on, the Readout can assume the crates is already initialized
                              and firmware loaded in all devices.
+            barriers       - DDASReadout emits barriers on state changes.
             
 
         '''
@@ -97,7 +98,8 @@ class DDASDataSource(nscldaq.readoutgui.FRIBDAQDataSource.FRIBDAQSource):
             'clock_multiplier'   : int,
             'scaler_period'      : int,
             'sort_window'        : int,
-            'fast_boot'          : bool
+            'fast_boot'          : bool,
+            'barriers'           : bool
         }
         params = base_params | additional_params
         
@@ -162,7 +164,12 @@ class DDASDataSource(nscldaq.readoutgui.FRIBDAQDataSource.FRIBDAQSource):
             command += f' -log {self.cget("log")}'
             if 'debug' in self._configuration:       # Only meaningful for log.
                 command += f' -debug {self.cget("debug")}'
-                
+        
+        # Fold in barriers:
+        
+        if not self._configuration.get('barriers', True):
+            command += ' -no-barriers'
+              
         try:
             init_script = os.path.join(os.environ['DAQSHARE'], 'scripts', 'rest_init_script.tcl')
         except KeyError:
@@ -189,6 +196,7 @@ class ConfigurationDisplay(nscldaq.readoutgui.FRIBDAQDataSource.ConfigurationDis
                 'scaler_period'      : int,
                 'sort_window'        : int,
                 'fast_boot'          : bool
+                'barriers'           : bool 
             }
     '''
     def __init__(self, source : DDASDataSource, parent : QWidget | None = None):
@@ -206,7 +214,8 @@ class ConfigurationDisplay(nscldaq.readoutgui.FRIBDAQDataSource.ConfigurationDis
         self._addRow('Scaler read period (secs)', str(config.get('scaler_period', 2)))
         self._addRow('Hit sort window (secs)', str(config.get('sort_window', 10)))
         self._addRow('Fast Boot', 'Enabled' if config.get('fast_boot', False) else 'Disabled')
-
+        self._addRow('Barriers are ', 'Enabled' if config.get('barriers', True) else 'Disabled')
+                     
 class  ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
     '''
     Widget to configure and create XIA/DDAS data sources.  The idea is to display this in a
@@ -351,6 +360,12 @@ class  ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         self._fastboot = QCheckBox('Fast Boot', self)
         layout.addWidget(self._fastboot)
         
+        # barriers:
+        
+        self._barriers = QCheckBox('Enable Barriers', self)
+        self._barriers.setCheckState(Qt.CheckState.Checked)
+        layout.addWidget(self._barriers)
+        
         
         # Set the program name to the ddas readout script.
         # readonly.
@@ -367,6 +382,7 @@ class  ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         """)
         self._program.setEnabled(False)
         self._browse.setEnabled(False)
+        
         
         if source:
             self._loadForm(source)
@@ -421,7 +437,9 @@ class  ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
 
         config['fast_boot'] = self._isChecked(self._fastboot)
         
+        #  Barriers:
         
+        config['barriers'] = self._barriers.checkState() == Qt.CheckState.Checked
         # We have a valid configuration, create the source:
         
         return DDASDataSource(config)
@@ -446,6 +464,9 @@ class  ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         self._sortwindow.setText(str(config.get('sort_window', 10)))
         self._fastboot.setCheckState(
             Qt.CheckState.Checked if config.get('fast_boot', False) else Qt.CheckState.Unchecked
+        )
+        self._barriers.setCheckState(
+            Qt.CheckState.Checked if config.get('barriers', True) else Qt.CheckState.UnChecked
         )
     
     # Internal (private) slots.
