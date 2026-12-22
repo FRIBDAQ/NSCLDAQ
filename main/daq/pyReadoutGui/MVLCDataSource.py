@@ -244,7 +244,7 @@ class MVLCDataSource(FRIBDAQSource):
         command += ' --ring ' + self._configuration.get('ring', getpass.getuser())
         command += ' --sourceid ' + str(self._configuration.get('source_id', 0))
         
-        if 'port' in self._configuration:
+        if ('port' in self._configuration) and ('ctlconfig' in self._configuration):
             command += f' --control-server {self.cget("port")}'
             command += f' --ctlconfig {self.cget("ctlconfig")}'
             
