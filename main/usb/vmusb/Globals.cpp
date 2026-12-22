@@ -47,4 +47,5 @@ namespace Globals {
 			    CVMUSB::DeviceSourceRegister::nimO2VMEAS      |
 			    CVMUSB::DeviceSourceRegister::dggADisabled    |
 			    CVMUSB::DeviceSourceRegister::dggBDisabled;      // Default value.
+  bool barriers = true;                                   // unless no barriers.
 }

@@ -345,8 +345,9 @@ COutputThread::startRun(DataBuffer& buffer)
   CDataFormatItem format;
   format.commitToRing(*m_pRing);
   
- 
-  CRingStateChangeItem begin(NULL_TIMESTAMP, Globals::sourceId, BARRIER_START,
+  // #issue #551 - Turn off barriers if Globals::barriers is false.
+
+  CRingStateChangeItem begin(NULL_TIMESTAMP, Globals::sourceId, Globals::barriers ? BARRIER_START : 0,
                              BEGIN_RUN,
 			     m_runNumber,
 			     0,
@@ -392,8 +393,8 @@ COutputThread::endRun(DataBuffer& buffer)
   clock_gettime(CLOCK_REALTIME, &microtime);
   timespec microdiff;
   mytimersub(&microtime, &m_startTimestamp, &microdiff);
-  
-  CRingStateChangeItem end(NULL_TIMESTAMP, Globals::sourceId, BARRIER_END,
+  // Issue #535 - Turn off barriers if Globals::barriers is false.
+  CRingStateChangeItem end(NULL_TIMESTAMP, Globals::sourceId, Globals::barriers ? BARRIER_END : 0,
                            END_RUN,
 			   m_runNumber,
 			   microdiff.tv_sec,
@@ -430,7 +431,8 @@ COutputThread::pauseRun(DataBuffer& buffer)
   timespec microdiff;
   mytimersub(&microtime, &m_startTimestamp, &microdiff);
   
-  CRingStateChangeItem pause(NULL_TIMESTAMP, Globals::sourceId, BARRIER_END,
+  // Issue #535 - turn off barriers if requested.
+  CRingStateChangeItem pause(NULL_TIMESTAMP, Globals::sourceId, Globals::barriers ? BARRIER_END : 0,
                            PAUSE_RUN,
 			   m_runNumber,
 			   microdiff.tv_sec,
@@ -469,7 +471,9 @@ COutputThread::resumeRun(DataBuffer& buffer)
   timespec microdiff;
   mytimersub(&microtime, &m_startTimestamp, &microdiff);
   
-  CRingStateChangeItem resume(NULL_TIMESTAMP, Globals::sourceId, BARRIER_END,
+  // Issue #535 - turn off barriers if requested.
+
+  CRingStateChangeItem resume(NULL_TIMESTAMP, Globals::sourceId, Globals::barriers ?  BARRIER_END : 0,
                            RESUME_RUN,
 			   m_runNumber,
 			   microdiff.tv_sec,

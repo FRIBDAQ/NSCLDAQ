@@ -127,6 +127,7 @@ set options {
     {init-script.arg "" "DDASReadout initialization script run in the main interpreter"}
     {log.arg   "" "DDASReadout log file"}
     {debug.arg  0 "DDASReadout debug level [0-2]: higher numbers set more debugging output"}
+    {no-barriers  "Readout is started with --no-barriers if present" }
 }
 
 set mandatory [list readouthost sortring sorthost cratedir]
@@ -166,6 +167,7 @@ set clkmult       [dict get $parsed clockmultiplier]
 set scalerSecs    [dict get $parsed scalerseconds]
 set rawRing       [dict get $parsed readoutring]
 set fastboot      [dict get $parsed fastboot]
+set nobarriers    [dict get $parsed no-barriers]
 
 
 if {$infinity} {
@@ -195,6 +197,11 @@ foreach optMapEntry $ddasOptionMap {
     if {$optval ne ""} {
         append readoutCmd " $mapping=$optval"
     }
+}
+#  --no-barriers:
+
+if $nobarriers {
+    append readoutCmd " --no-barriers"
 }
 
 puts $readoutCmd

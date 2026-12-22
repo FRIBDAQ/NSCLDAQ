@@ -82,6 +82,7 @@ class VMUSBDataSource(nscldaq.readoutgui.FRIBDAQDataSource.FRIBDAQSource):
         params['serial']    = str
         params['timestamplib'] = str
         params['quickstart']   = str
+        params['barriers']     = bool
         return params 
     
     
@@ -123,7 +124,7 @@ class VMUSBDataSource(nscldaq.readoutgui.FRIBDAQDataSource.FRIBDAQSource):
                     f'"quickstart" configuration parameter must be "on" or "off", was {quickstart}')
         
         # return the command.
-        
+
         return command
 
 # Configuration display and configuration methods:
@@ -148,9 +149,13 @@ class ConfigurationDisplay(nscldaq.readoutgui.FRIBDAQDataSource.ConfigurationDis
         
         if 'timestamplib' in config:
             self._addRow('Extract timestamps with', config['timestamplib'])
-        
+            
         quickstart = config.get('quickstart', 'off')
         self._addRow('Quick start is', quickstart)
+        
+        barriers = config.get('barriers', True)
+        btext = 'Enabled' if barriers else 'Disabled'
+        self._addRow('Barriers are ', btext)
     
 
 class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
@@ -161,7 +166,7 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
     The program remains editable in case someone's done a custom extended
     VMUSB Readout...not currently supported but maybe possible.
     
-    We completely re-implement makeSource, however to instantiate the
+    We completely re-implement makeSourc, however to instantiate the
     correct data source.
     
     For load, we load the base and our additional stuff.
@@ -263,6 +268,12 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         
         layout.addLayout(qslayout)
         
+        # Disable barriers:
+        
+        self._barriers = QCheckBox('Enable  Barriers (recommended)', self)
+        self._barriers.setCheckState(Qt.CheckState.Checked)
+        layout.addWidget(self._barriers)
+        
         # Patch the program path:
         
         self._program.setText(_programPath())
@@ -318,8 +329,9 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         
         if self._qsOn.isChecked():
             config['quickstart'] = 'on'
-            
-        
+
+        config['barriers'] = self._barriers.checkState() == Qt.CheckState.Checked
+
         # Now we can create the source:
         
         return VMUSBDataSource(config)
@@ -368,6 +380,12 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         
         qs.setChecked(True)
         
+        # Barriers:
+        
+        self._barriers.setCheckState(
+            Qt.CheckState.Checked if config.get('barriers', True) 
+            else Qt.CheckState.Unchecked
+        )
     
     # Private slots:
     

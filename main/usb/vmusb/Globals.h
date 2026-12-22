@@ -64,6 +64,7 @@ namespace Globals {
   extern CTCLInterpreter*       pMainInterpreter;
   extern CTheApplication* pApplication;
   extern uint32_t         deviceSelectorValue; // for issue #422
+  extern bool             barriers;             // for issue #535 
 };
 
 #endif

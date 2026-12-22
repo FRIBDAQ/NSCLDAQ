@@ -163,6 +163,8 @@ class MVLCDataSource(FRIBDAQSource):
     Crate crate yaml from FRIB/NSCLDAQ .tcl file
 
     --template <YamlTemplate>
+    
+    --no-barriers - Turn off barriers in state change items.
 
     With --convert-tcl specify alternate template file
 
@@ -206,6 +208,7 @@ class MVLCDataSource(FRIBDAQSource):
         params['convert-tcl']      = bool     # Create the YAML configuration from the config tcl file.
         params['template']         = str      # Yaml template file..requires convert-tcl to be true.
         params['daqconfig']        = str      # DAQ configuration file.
+        params['barriers']         = bool     # Enable state change items as barriers (inverse of --no-barriers.)
         
         return params         
 
@@ -241,7 +244,7 @@ class MVLCDataSource(FRIBDAQSource):
         command += ' --ring ' + self._configuration.get('ring', getpass.getuser())
         command += ' --sourceid ' + str(self._configuration.get('source_id', 0))
         
-        if 'port' in self._configuration:
+        if ('port' in self._configuration) and ('ctlconfig' in self._configuration):
             command += f' --control-server {self.cget("port")}'
             command += f' --ctlconfig {self.cget("ctlconfig")}'
             
@@ -280,9 +283,11 @@ class MVLCDataSource(FRIBDAQSource):
             if self._configuration.get('template'):   # Only allowed if --convert-tcl
                 command += f'--template {self.cget("template")}'
         
+        if not self._configuration.get('barriers', True):
+            command += ' --no-barriers'
+        
         # Finally the daqconfig. not as an option but a command parameters:
         
-    
         
         command += f" {self._configuration.get('daqconfig')}"
        
@@ -317,7 +322,9 @@ class ConfigurationDisplay(nscldaq.readoutgui.FRIBDAQDataSource.ConfigurationDis
         self._addRow('Debug output', 'enabled' if config.get('debug', False) else 'disabled')
         self._addRow('Trace output', 'enabled' if config.get('trace', False) else 'disabled')
         self._addRow('Convert Tcl Daqconfig -> Yaml', 'yes' if config.get('convert-tcl', False) else 'no')
+        self._addRow('Enable barriers: ', 'Yes' if config.get('barriers', True) else "No")
         self._addRow('YAML template file: ', config.get('template') if config.get('template') else 'default')
+        
         
         
 class ConfigureSource(QWidget):
@@ -398,6 +405,7 @@ directory of mesytec-mvlc and be sure it was built with FRIBDAQ support enabled.
         connectionlayout.addWidget(self._connection_string)
     
         layout.addLayout(connectionlayout)
+        
     
         # DAQConfig (browsable).
         
@@ -522,6 +530,12 @@ directory of mesytec-mvlc and be sure it was built with FRIBDAQ support enabled.
         
         layout.addLayout(outputlayout)
         
+        #  Barrriers:
+                
+        self._barriers = QCheckBox('Enable Barriers (recommended)', self)
+        self._barriers.setCheckState(Qt.CheckState.Checked)
+        layout.addWidget(self._barriers)
+        
         # if a source was passed in, load the form from it:
         
         if source:
@@ -547,7 +561,8 @@ directory of mesytec-mvlc and be sure it was built with FRIBDAQ support enabled.
             'debug'        : self._checked(self._debug),
             'trace'        : self._checked(self._trace),
             'convert-tcl'  : self._checked(self._converttcl),
-            'daqconfig'    : self._daqconfig.text().strip()
+            'daqconfig'    : self._daqconfig.text().strip(),
+            'barriers'     : self._barriers.checkState() == Qt.CheckState.Checked
         }
         
         # Now for the optional ones 'ctlconfig', 'template', 'timestamplib' 'connection_parameter'... empty text means missing.
@@ -633,6 +648,10 @@ directory of mesytec-mvlc and be sure it was built with FRIBDAQ support enabled.
             self._template.setText(template)
         
         self._daqconfig.setText(config.get('daqconfig', ''))
+        
+        self._barriers.setCheckState(
+            Qt.CheckState.Checked if config.get('barriers', True) else Qt.CheckState.Unchecked
+        )
         
     # Slots (Private)
     

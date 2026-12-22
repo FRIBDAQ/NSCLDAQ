@@ -65,7 +65,7 @@ class FRIBDAQSource(DataSource):
             'log'         : str,     # Log file path if should log.
             'debug_level' : int,     # Debugging level for logging.
             'port'        : int,     # TCL Server port.
-            
+            'barriers'    : bool,    # Emit state changes with barriers.
         }
         
 
@@ -187,7 +187,10 @@ class FRIBDAQSource(DataSource):
         daqshare = os.environ['DAQSHARE']
         command += f' --init-script={daqshare}/scripts/rest_init_script.tcl'
         
+        # Is the --no-barriers requested:
         
+        if not self.getConfig().get('barriers', True):
+            command += ' --no-barriers'
         
         return command
     
@@ -308,6 +311,7 @@ class ConfigurationDisplay(QWidget):
         self._addRow('Source Id', str(config.get('source_id', 0)))
         self._addRow('Rest Service', config.get('service', 'ReadoutREST'))
         
+        
         # Now the optional stuff:
         
         
@@ -317,6 +321,10 @@ class ConfigurationDisplay(QWidget):
         if 'log' in config:
             self._addRow('Logging to ', config['log'])
             self._addRow('Log level',  str(config.get('debug_level', 0)))
+        
+        # Issue #535  - support --no-barriers.
+        
+        self._addRow('Barriers disabled: ', 'Yes' if config.get('barriers') else 'No')
                              
                              
     # Utilities:
@@ -458,6 +466,15 @@ class ConfigureSource(QWidget):
 
         layout.addLayout(tcl_server_layout)
         
+        # Barriers:
+        
+        blayout = QHBoxLayout()
+        blayout.addWidget(QLabel('Enable barriers (recommended)', self))
+        self._barriers = QCheckBox(self)
+        self._barriers.setCheckState(Qt.CheckState.Checked)
+        blayout.addWidget(self._barriers)
+        layout.addLayout(blayout)
+        
         # If a source was provided, load the form from it:
         
         
@@ -510,6 +527,10 @@ class ConfigureSource(QWidget):
         for key in self._mandatory_parameters:
             if not config[key].strip():
                 return f'The {key} configuration must be provided.'      
+    
+        # Barriers: Issue #535
+        
+        config['barriers'] = self._barriers.checkState() == Qt.CheckState.Checked
     
         return config
       
@@ -569,6 +590,8 @@ class ConfigureSource(QWidget):
             self._enableDisableServerWidgets()
             self._tclport.setValue(config['port'])
     
+        barriers = config.get('barriers', True)
+        self._barriers.setCheckState(Qt.CheckState.Checked if barriers else Qt.CheckState.Unchecked)
     # Private slots:
     
     def _browseProgram(self) -> None:
