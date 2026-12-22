@@ -124,10 +124,7 @@ class VMUSBDataSource(nscldaq.readoutgui.FRIBDAQDataSource.FRIBDAQSource):
                     f'"quickstart" configuration parameter must be "on" or "off", was {quickstart}')
         
         # return the command.
-        
-        barriers = self._configuration.get('barriers', True)
-        if not barriers:
-            command += ' --no-barriers'
+
         return command
 
 # Configuration display and configuration methods:
@@ -169,7 +166,7 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
     The program remains editable in case someone's done a custom extended
     VMUSB Readout...not currently supported but maybe possible.
     
-    We completely re-implement makeSource, however to instantiate the
+    We completely re-implement makeSourc, however to instantiate the
     correct data source.
     
     For load, we load the base and our additional stuff.
@@ -273,8 +270,9 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         
         # Disable barriers:
         
-        self._noBarriers = QCheckBox('Enable Barriers', self)
-        layout.addWidget(self._noBarriers)
+        self._barriers = QCheckBox('Enable  Barriers (recommended)', self)
+        self._barriers.setCheckState(Qt.CheckState.Checked)
+        layout.addWidget(self._barriers)
         
         # Patch the program path:
         
@@ -331,9 +329,9 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         
         if self._qsOn.isChecked():
             config['quickstart'] = 'on'
-            
-        if self._isChecked(self._noBarriers):
-            config['barriers'] = False
+
+        config['barriers'] = self._barriers.checkState() == Qt.CheckState.Checked
+
         # Now we can create the source:
         
         return VMUSBDataSource(config)
@@ -384,9 +382,9 @@ class ConfigureSource(nscldaq.readoutgui.FRIBDAQDataSource.ConfigureSource):
         
         # Barriers:
         
-        self._noBarriers.setCheckState(
-            Qt.CheckState.Unchecked if config.get('barriers', True) 
-            else Qt.CheckState.Checked
+        self._barriers.setCheckState(
+            Qt.CheckState.Checked if config.get('barriers', True) 
+            else Qt.CheckState.Unchecked
         )
     
     # Private slots:
