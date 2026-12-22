@@ -167,7 +167,7 @@ set clkmult       [dict get $parsed clockmultiplier]
 set scalerSecs    [dict get $parsed scalerseconds]
 set rawRing       [dict get $parsed readoutring]
 set fastboot      [dict get $parsed fastboot]
-set nobarriers    {dict get $parsed no-barriers}
+set nobarriers    [dict get $parsed no-barriers]
 
 
 if {$infinity} {
