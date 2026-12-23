@@ -253,7 +253,9 @@ class EventLogManager:
         self._registry : dict[str, (bool, object)] = {}
         self._outputWindow = None
         self._exitOk = True       #It's ok for loggers to exit.
+        self._loggerCount : int = 0     # Number of running loggers.
     
+        
     @classmethod
     def instance(cls) -> Self:
         if not cls._instance:
@@ -283,6 +285,7 @@ class EventLogManager:
             logger.finished.connect(lambda status, exitStatus: self._loggerExited(name, status, exitStatus))
             logger.readable.connect(lambda: self._loggerInput(name))
             
+            
     
     def remove(self, name : str) -> None:
         '''
@@ -296,6 +299,8 @@ class EventLogManager:
             logger.finished.disconnect()
             logger.readable.disconnect()
             del self._registry[name]
+            
+            
         except KeyError:
             raise NoSuchName(name)
            
@@ -378,22 +383,30 @@ class EventLogManager:
                         mainWindow().centralWidget().Outputs().setRecording(False)
                         method_name = 'end'
                         self._exitOk = True          # Loggers are expected to exit.
-                        # We also update the run number:
                         
-                        run = mainWindow().centralWidget().RunParameters().run()
-                        mainWindow().centralWidget().RunParameters().setRun(run+1)
+                       
         #  Ok ready to iterate if there's a method name:
         
         if method_name:
             for logger in self._registry.values():
                 if not require_enabled or (require_enabled and logger[0]):
                     getattr(logger[1], method_name)()
+                    if method_name == 'start':
+                        self._loggerCount += 1    # Count that one was started.
         
+        
+    
+        
+        
+    
         # Now delay to let stuff happen:
         
-        if method_name == 'start':
+        if method_name == 'start' or method_name == 'end':
             time.sleep(2)               # Let the loggers start.
     
+        # If the method was 'end' then we need to increment the run number:
+        
+        
     # private (internal) slots:
     
     def _loggerExited(self, name : str, _status : int, exitStatus : QProcess.ExitStatus) -> None:
@@ -402,6 +415,10 @@ class EventLogManager:
         #   _status - the integer status returned by the process to the O/S.
         #    exitStatus - QProcess idea of how the process exited (normally or crashed).
         
+        # Always count the exit against the count:
+        
+        self._loggerCount -= 1
+        print('logger exited, count:', self._loggerCount)
         # Always report a crash exit:
         exitReason = 'Normally' if exitStatus == QProcess.ExitStatus.NormalExit else 'by crashing'
         message = f'Logger {name} exited {exitReason}'
@@ -420,6 +437,16 @@ class EventLogManager:
             output = f'{message} during a recording run'
             mainWindow().centralWidget().Outputs().emergencyMessage(output)
             self._outputWindow.append(output)
+        else:
+            # If recording and it's run down, increment the run number when there
+            # are no more loggers.
+            if self._loggerCount == 0:
+                # All loggers exited, we can increment the run number:
+                print('loggers done, incrementing run #')
+                run = mainWindow().centralWidget().RunParameters().run()
+                mainWindow().centralWidget().RunParameters().setRun(run+1)
+                
+                
             return
         
         
