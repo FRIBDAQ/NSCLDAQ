@@ -57,6 +57,7 @@ from nscldaq.readoutgui.ReadoutGuiView import (
 )
 from nscldaq.readoutgui.StateMachine import ReadoutStateMachine
 from nscldaq.readoutgui.StateSaveRestore import SerializationManager
+from nscldaq.readoutgui.TimedRunController import TimedRunController
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox
 
@@ -335,7 +336,12 @@ def main() -> int:
     
     app.aboutToQuit.connect(DataSourceManager.instance().stop)
     
+    # SUpport timed runs:
+    
+    _timedRunController = TimedRunController()
+    
     #  Ensure the main window is visible.
+    
     
     main_window.show()
     
