@@ -1,5 +1,5 @@
 SUBDIRS=cv6533 figures
-PYTHON_PACKAGES=pyclient.py
+PYTHON_PACKAGES=pyclient.py pyQtServerChooser.py
 PYTHON_PKGDIR=@prefix@/pythonLibs/nscldaq/vmusbclient
 
 PACKAGES=client.tcl configfile.tcl gdgcontrol.tcl gdgwidget.tcl sclclient.tcl xlm72scalerpanel.tcl \
